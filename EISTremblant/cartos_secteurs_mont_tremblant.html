@@ -154,11 +154,11 @@ body.fond-clair .leaflet-control-attribution a{color:#0366a6!important}
 #sheet-btn:hover{border-color:var(--teal)}
 
 /* ===== Méthodo (popover) ===== */
-#methodo{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:600}
+#methodo{position:absolute;bottom:28px;right:12px;z-index:1002}
 #methodo-btn{background:var(--panel);border:1px solid var(--line);color:var(--ink2);
   padding:8px 15px;border-radius:999px;font:inherit;font-size:.78rem;cursor:pointer;min-height:32px}
 #methodo-btn:hover{color:var(--ink);border-color:var(--teal)}
-#methodo-content{display:none;position:absolute;bottom:44px;left:50%;transform:translateX(-50%);
+#methodo-content{display:none;position:absolute;bottom:44px;right:0;
   width:min(560px,92vw);max-height:64vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);
   border-radius:14px;padding:18px 20px;font-size:.82rem;line-height:1.6;color:var(--ink2);box-shadow:0 12px 40px #0008}
 #methodo-content.show{display:block}
@@ -213,9 +213,9 @@ body.fond-clair .leaflet-control-attribution a{color:#0366a6!important}
   .fontctl button{width:28px;height:30px}
   .btn{padding:6px 9px;font-size:.8rem;min-height:30px}
   .btn .lbl{display:none}
-  #methodo{bottom:30px;left:auto;right:10px;transform:none}
+  #methodo{bottom:30px;right:10px}
   .leaflet-control-attribution{font-size:9px}
-  #methodo-content{left:auto;right:0;transform:none;width:min(430px,calc(100vw - 24px));max-height:calc(100vh - 150px)}
+  #methodo-content{width:min(430px,calc(100vw - 24px));max-height:calc(100vh - 150px)}
 }
 
 @media(max-width:560px){
@@ -874,6 +874,7 @@ function zoomAd(id){
 var fs=1; function setFont(d){fs=Math.max(.85,Math.min(1.3,fs+d*.08));document.documentElement.style.setProperty('--fs',fs+'rem');}
 function toggleMethodo(){var c=document.getElementById('methodo-content');var ouvrir=!c.classList.contains('show');
   if(ouvrir&&etroit()&&panelOpen) togglePanel();
+  if(ouvrir){var w=map.getSize().x-24; c.style.maxWidth=w+'px';}
   c.classList.toggle('show',ouvrir);}
 var panelOpen=true;
 function togglePanel(){panelOpen=!panelOpen;
