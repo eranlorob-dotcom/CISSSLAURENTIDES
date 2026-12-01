@@ -191,16 +191,18 @@ function migrate(o){
 }
 var D=blank();
 
-var ENTYPES=[["constat","Constat clé"],["encadre","Encadré à rebours de l'intuition"],["loin","Pour aller plus loin"],["image","Image ou photo"]];
+var ENTYPES=[["constat","Constat clé"],["encadre","Encadré à rebours de l'intuition"],["mots","Les mots pour comprendre"],["loin","Pour aller plus loin"],["image","Image ou photo"]];
+var MOTSF=[["titre","Titre de l'encadré","text"],["lignes","Un terme par ligne, sous la forme terme : définition (références : [3])","textarea",5]];
 var LARG=[["pleine","Pleine largeur"],["moyenne","Moyenne, centrée"],["cote","Côte à côte avec l'image voisine"]];
 var ZOOM=[["oui","Agrandir l'image"],["non","Ne rien faire"]];
-var OBTYPES=[["texte","Paragraphe"],["phrase","Phrase-choc"],["chiffres","Chiffres clés"],["soustitre","Sous-titre"],["liste","Liste de valeurs"],["panneau","Panneau"],["note","Note de sources"],["carte","Lien vers une carte"],["image","Image ou photo"]];
+var OBTYPES=[["texte","Paragraphe"],["phrase","Phrase-choc"],["chiffres","Chiffres clés"],["soustitre","Sous-titre"],["liste","Liste de valeurs"],["panneau","Panneau"],["note","Note de sources"],["carte","Lien vers une carte"],["image","Image ou photo"],["mots","Les mots pour comprendre"]];
 var LISTS={
   constats:{label:"Constat",str:true,fields:[["t","Une phrase (références : [3] ou [1,2])","textarea",2]]},
   vigilance:{label:"Condition",str:true,fields:[["t","Condition ou enjeu à surveiller","textarea",2]]},
   objectifs:{label:"Objectif",fields:[["titre","Titre de l'objectif","text"],["codes","Numéros du plan (séparés par des virgules)","text"],["texte","Ce que le plan prévoit","textarea",2]]},
   anglesMorts:{label:"Angle mort",str:true,fields:[["t","Énoncé","textarea",2]]},
   enonces:{label:"Énoncé",typed:ENTYPES,fieldsFor:function(it){
+    if(it.type==="mots") return MOTSF;
     if(it.type==="encadre") return [["etiquette","Étiquette","text"],["titre","Titre","text"],["texte","Texte (références : [3] ou [1,2])","textarea",4]];
     if(it.type==="loin") return [["titre","Titre","text"],["texte","Texte (références : [3] ou [1,2])","textarea",3]];
     if(it.type==="image") return [["image","Image : adresse (https://…) ou fichier choisi sur l'ordinateur","image"],["alt","Texte alternatif : ce que montre l'image, pour les personnes qui ne la voient pas","text"],["legende","Légende (facultatif; références : [3])","textarea",2],["credit","Source ou crédit (ex. Photo : Ville de Mont-Tremblant, 2025)","text"],["largeur","Largeur","select",LARG],["zoom","Au clic","select",ZOOM]];
@@ -214,6 +216,7 @@ var LISTS={
       case "liste": return [["intro","Phrase d'introduction","text"],["lignes","Une ligne par valeur, sous la forme libellé | valeur","textarea",5]];
       case "panneau": return [["titre","Titre du panneau","text"],["couleur","Couleur du titre","select",COUL],["texte","Texte (70 à 90 mots)","textarea",4]];
       case "note": return [["texte","Note (sources, précisions)","textarea",2]];
+      case "mots": return MOTSF;
       case "image": return [["image","Image : adresse (https://…) ou fichier choisi sur l'ordinateur","image"],["alt","Texte alternatif : ce que montre l'image, pour les personnes qui ne la voient pas","text"],["legende","Légende (facultatif; références : [3])","textarea",2],["credit","Source ou crédit (ex. Photo : Ville de Mont-Tremblant, 2025)","text"],["largeur","Largeur","select",LARG],["zoom","Au clic","select",ZOOM]];
       case "carte": return [["num","Numéro","text"],["titre","Titre de la carte","text"],["url","Adresse de l'application (GitHub Pages)","text"],["image","Aperçu de l'application : capture d'écran (adresse ou fichier, format 16:9)","image"],["texte","Ce qu'on y voit (une ou deux phrases, facultatif)","textarea",2],["sources","Sources de la carte","text"]];
       default: return [["texte","Paragraphe (références : [3] ou [1,2])","textarea",4]];
@@ -294,6 +297,7 @@ function newItem(cfg,type){
   if(type==="carte") o.num=String(D.obs.filter(function(x){return x.type==="carte";}).length+1);
   if(type==="encadre") o.etiquette="À rebours de l'intuition";
   if(type==="image") o.largeur="pleine";
+  if(type==="mots") o.titre="Les mots pour comprendre";
   return o;
 }
 function buildList(key,title){
@@ -398,7 +402,9 @@ function indTrend(s){
   s=String(s||"").trim(); var x=/[↑↓]/.test(s)?s.replace(/[↑↓]/g,"").trim():"", nx=x?" <span style=\"font-weight:400;color:#8b8fc4;\">("+ent(x)+")</span>":"";
   if(/↑|hausse|augment/i.test(s)) return {c:"#21AEAD",bg:"rgba(33,174,173,0.16)",g:"&#8593;",l:"Hausse favorable &#224; la sant&#233;"+nx};
   if(/↓|baisse|diminu/i.test(s)) return {c:"#a8a2ee",bg:"rgba(168,162,238,0.16)",g:"&#8595;",l:"Baisse favorable &#224; la sant&#233;"+nx};
-  return {c:"#8b8fc4",bg:"rgba(139,143,196,0.16)",g:s?ent(s):"?",l:s?"Tendance favorable":"Tendance &#224; pr&#233;ciser"};
+  /* texte libre (ex. « Adoptées ») : affiché comme libellé, avec une icône neutre dans la pastille */
+  var g=!s?"?":(/adopt|inscri|r[ée]alis|en place|oui|atteint/i.test(s)?"&#10003;":(/stabl|mainti/i.test(s)?"=":(s.length<=2?ent(s):"&#8226;")));
+  return {c:"#8b8fc4",bg:"rgba(139,143,196,0.16)",g:g,l:s?ent(s.charAt(0).toUpperCase()+s.slice(1)):"Tendance &#224; pr&#233;ciser"};
 }
 function indCard(r,i){
   var t=indTrend(r.direction), num=(i+1<10?"0":"")+(i+1);
@@ -461,11 +467,12 @@ function blockA(d){
 function blockSci(d){
   var h=[partHead(3,"Ce que dit la science")];
   if(d.sciIntro) h.push(P(d.sciIntro));
-  var cons=d.enonces.filter(function(e){return (e.type||"constat")==="constat"||e.type==="image";}), enc=d.enonces.filter(function(e){return e.type==="encadre";}), loin=d.enonces.filter(function(e){return e.type==="loin";});
+  var cons=d.enonces.filter(function(e){return (e.type||"constat")==="constat"||e.type==="image"||e.type==="mots";}), enc=d.enonces.filter(function(e){return e.type==="encadre";}), loin=d.enonces.filter(function(e){return e.type==="loin";});
   if(cons.length){
     h.push('    <div>\n');
     cons.forEach(function(e,i){
       if(e.type==="image"){ h.push(figureImg(e,e.largeur==="cote"?"moyenne":e.largeur)); return; }
+      if(e.type==="mots"){ h.push(motsBox(e)); return; }
       var ps=lines(e.texte);
       h.push('      <div style="display:flex;flex-wrap:wrap;border-top:'+(i?"1px solid #1d1b50":"2px solid #2a2870")+';padding:1.6rem 0 1.7rem;">\n');
       if(e.chiffre||e.chiffreLegende){
@@ -489,6 +496,17 @@ function blockSci(d){
     h.push('\n      </div>\n    </details>\n');
   }
   return h.join("");
+}
+/* Les mots pour comprendre : encadré de définitions (une ligne par terme, « terme : définition ») */
+function motsBox(e){
+  var ls=lines(e.lignes);
+  return '\n    <div style="background-color:#11103e;border-top:3px solid #6aa6e8;padding:1.15rem 1.4rem 0.6rem;margin:0.6rem 0 1.8rem;">\n'+
+    '      <p style="display:flex;align-items:center;margin:0 0 0.7rem;"><span aria-hidden="true" style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:1.9rem;height:1.9rem;border-radius:50%;background-color:rgba(106,166,232,0.16);color:#6aa6e8;'+MONO+'font-size:0.8rem;font-weight:600;margin-right:0.6rem;">Aa</span><span style="font-size:1.02rem;font-weight:700;color:#eef0fb;">'+ent(e.titre||"Les mots pour comprendre")+'</span></p>\n'+
+    ls.map(function(l){ var m=l.match(/^([^:]{1,80}?)\s*:\s*(.+)$/);
+      return '      <div style="display:flex;flex-wrap:wrap;border-top:1px solid #23215a;padding:0.6rem 0;">'+
+        (m?'<span style="flex:0 0 13rem;max-width:100%;padding-right:1rem;font-size:0.97rem;font-weight:700;color:#6aa6e8;line-height:1.5;">'+ent(m[1])+'</span><span style="flex:1 1 260px;font-size:0.97rem;color:#c4c8ea;line-height:1.5;">'+rich(m[2].charAt(0).toUpperCase()+m[2].slice(1))+'</span>'
+           :'<span style="flex:1 1 auto;font-size:0.97rem;color:#c4c8ea;line-height:1.5;">'+rich(l)+'</span>')+'</div>\n'; }).join("")+
+    '    </div>\n';
 }
 /* Image ou photo : figure avec légende et crédit */
 function figureImg(e,mode){
@@ -575,6 +593,7 @@ function obsBlocks(d){
       var c=e.couleur||"#6aa6e8";
       cur.parts.push('    <p style="font-size:1.02rem;font-weight:700;color:'+c+';margin:'+(afterPan?"1.3rem":"0")+' 0 0.3rem;line-height:1.3;">'+ent(e.titre)+'</p>\n    <p style="color:#c4c8ea;font-size:0.99rem;line-height:1.55;margin:0;max-width:40rem;">'+rich(e.texte)+'</p>\n');
     }
+    else if(t==="mots") cur.parts.push(motsBox(e));
     else if(t==="note") cur.parts.push('    <p style="font-size:0.85rem;color:#8b8fc4;line-height:1.5;margin:1.3rem 0 0;max-width:40rem;">'+rich(e.texte)+'</p>\n');
     prev=t;
   });
@@ -673,7 +692,7 @@ var PAGEJS='<script>\n(function(){\n'+
 '    o.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(7,6,32,0.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3.2rem 1rem 1.2rem;cursor:zoom-out;font-family:\\"Source Sans 3\\",system-ui,sans-serif;";\n'+
 '    var x=document.createElement("button"); x.type="button"; x.setAttribute("aria-label","Fermer"); x.textContent="\\u00d7";\n'+
 '    x.style.cssText="position:absolute;top:0.6rem;right:0.9rem;width:2.6rem;height:2.6rem;border:0;border-radius:3px;background:#178f8e;color:#eef0fb;font-size:1.7rem;line-height:1;cursor:pointer;";\n'+
-'    var g=document.createElement("img"); g.src=im.src; g.alt=im.alt; g.style.cssText="max-width:96vw;max-height:82vh;object-fit:contain;box-shadow:0 0 0 1px #2a2870;";\n'+
+'    var g=document.createElement("img"); g.src=im.src; g.alt=im.alt; g.style.cssText="width:96vw;height:82vh;object-fit:contain;";\n'+
 '    o.appendChild(x); o.appendChild(g);\n'+
 '    if(cap){ var c=document.createElement("p"); c.textContent=cap.textContent; c.style.cssText="color:#c4c8ea;font-size:0.95rem;line-height:1.5;max-width:46rem;text-align:center;margin:0.8rem 0 0;"; o.appendChild(c); }\n'+
 '    o._k=function(ev){ if(ev.key==="Escape") fermer(o); };\n'+
@@ -763,7 +782,53 @@ function parseWordHtml(html){
   LIBS={};
   d.vigilanceTitre="";
   function srcIdx(u){ for(var i=0;i<d.sources.length;i++) if(d.sources[i].url===u) return i+1; d.sources.push({libelle:LIBS[u]||"",url:u}); return d.sources.length; }
-  function withRefs(el){ var c=cleanText(el), r=urlsIn(el).map(srcIdx); return c+(r.length?" ["+r.join(",")+"]":""); }
+  /* références placées à l'endroit de l'appel : une citation entre parenthèses faite de liens
+     (ex. « (Caruso et coll., 2024; França et coll., 2022) ») est remplacée par ses numéros [4,5];
+     les mentions sans lien restent entre parenthèses; un lien dans la phrase garde son texte, suivi du numéro */
+  function withRefs(el){
+    var c=el.cloneNode(true), dc=c.ownerDocument, MK=/\u0001(\d+)\u0003([^\u0002]*)\u0002/g;
+    (function walk(n){
+      if(n.nodeType===1&&n.tagName.toLowerCase()==="a"&&isUrl(n.getAttribute("href")||"")){
+        var h=n.getAttribute("href"), t=txt(n);
+        if(t&&!isUrl(t)&&!/^consulter\b/i.test(t)&&t.length>=8&&!LIBS[h]) LIBS[h]=t;
+        var keep=(isUrl(t)||/\.(pdf|html?|docx?|xlsx?)$/i.test(t)||/^consulter\b/i.test(t)||t.length<4)?"":t;
+        n.replaceWith(dc.createTextNode("\u0001"+srcIdx(h)+"\u0003"+keep+"\u0002")); return;
+      }
+      if(n.nodeType===3){ var v=n.nodeValue||""; if(/https?:\/\//.test(v)) n.nodeValue=v.replace(/https?:\/\/[^\s<>()\]]+/g,function(m){ var u=m.replace(/[.,;:»]+$/,""); return "\u0001"+srcIdx(u)+"\u0003\u0002"+m.slice(u.length); }); return; }
+      [].slice.call(n.childNodes||[]).forEach(walk);
+    })(c);
+    var s=txt(c).replace(/\((établi|etabli|probable|plausible|incertain)\)/ig,"");
+    s=s.replace(/\(([^()]*\u0001[^()]*)\)/g,function(m,inner){
+      var refs=[], rest=[];
+      inner.split(/\s*;\s*/).forEach(function(seg){ seg=seg.trim(); if(!seg) return;
+        var mm=seg.match(/^\u0001(\d+)\u0003[^\u0002]*\u0002[\s,.]*$/);
+        if(mm){ refs.push(mm[1]); return; }
+        rest.push(seg.replace(MK,function(z,n,t){ refs.push(n); return t; }).trim());
+      });
+      rest=rest.filter(Boolean);
+      return (rest.length?"("+rest.join("; ")+")":"")+(refs.length?" ["+refs.join(",")+"]":"");
+    });
+    s=s.replace(MK,function(z,n,t){ return (t||"")+" ["+n+"]"; });
+    for(var k=0;k<3;k++) s=s.replace(/\[([\d,]+)\]\s*,?\s*\[([\d,]+)\]/g,"[$1,$2]");
+    s=s.replace(/\[([\d,]+)\]/g,function(m,g){ return "["+g.split(",").filter(function(x,i,a){return a.indexOf(x)===i;}).join(",")+"]"; });
+    for(k=0;k<3;k++){ s=s.replace(/,\s*;/g,";").replace(/[,;]\s*\)/g,")").replace(/\(\s*[;,]?\s*\)/g,"").replace(/\s+([.,;)])/g,"$1").replace(/\(\s*;?\s*/g,"(").replace(/\s{2,}/g," "); }
+    return s.replace(/\s*;\s*\./g,".").replace(/\.\s*\./g,".").replace(/[;,]\s*$/,".").trim();
+  }
+  /* encadré « Les mots pour comprendre » : tableau du Word (une case, ou deux colonnes terme | définition) */
+  function motsFromTable(tb){
+    var titre="", out=[];
+    [].slice.call(tb.querySelectorAll("tr")).forEach(function(tr){ var cs=[].slice.call(tr.children);
+      if(cs.length>=2&&txt(cs[0])&&txt(cs[1])&&!/^les mots pour comprendre/i.test(txt(cs[0]))){ out.push(txt(cs[0]).replace(/\s*:\s*$/,"")+" : "+txt(cs[1])); return; }
+      cs.forEach(function(td){ var ps=[].slice.call(td.querySelectorAll("p,li")); if(!ps.length) ps=[td];
+        ps.forEach(function(q){ var x=txt(q); if(!x) return; if(!titre&&/^les mots pour comprendre/i.test(x)){ titre=x.replace(/\s*:\s*$/,""); return; } out.push(x); }); });
+    });
+    return {type:"mots",titre:titre||"Les mots pour comprendre",lignes:out.join("\n")};
+  }
+  var BIBL={}, curMots=null, lastCarte=null, curTit=null;
+  /* paragraphe entièrement en gras (ou style Titre 2 à 6) : intertitre */
+  function allBold(el,t){ if(/^h[2-6]$/.test(el.tagName.toLowerCase())) return true; if(el.tagName.toLowerCase()!=="p") return false;
+    var b=[].slice.call(el.querySelectorAll("strong")).map(txt).join(" "); return !!b&&b.replace(/\s+/g,"")===t.replace(/\s+/g,""); }
+  function motsLine(x){ return /^[^:]{2,70}?\s*:\s+\S/.test(x); }  /* libellés complets tirés de la bibliographie du Word (non affichée telle quelle) */
   function partOf(t){
     var l=t.toLowerCase();
     if(/constats? en trois|enjeu en trois|^l.enjeu$/.test(l)) return 1;
@@ -779,6 +844,7 @@ function parseWordHtml(html){
     var imgs=[].slice.call(el.querySelectorAll("img")).filter(function(im){ return im.getAttribute("src"); });
     if(imgs.length&&el.tagName.toLowerCase()!=="table"){
       imgs.forEach(function(im){
+        if(part===2&&lastCarte&&!lastCarte.image){ lastCarte.image=im.getAttribute("src"); im.remove(); return; }
         if(part===2||part===3){ var o={type:"image",image:im.getAttribute("src"),alt:im.getAttribute("alt")||"",legende:"",credit:"",largeur:"pleine"}; (part===2?d.obs:d.enonces).push(o); lastImg=o; }
         else if(part===7){ var q={image:im.getAttribute("src"),alt:im.getAttribute("alt")||"",legende:"",credit:"",_ligne:bl.length}; bl.push(""); plImgs.push(q); lastImg=q; }
         else d.__imgIgnorees++;
@@ -792,10 +858,14 @@ function parseWordHtml(html){
       else if(!lastImg.legende){ lastImg.legende=t.replace(/^[^:]{0,24}:\s*/,""); return; }
     }
     lastImg=null;
+    /* bibliographie : elle n'est pas affichée; elle sert seulement à nommer les sources numérotées */
+    if(/^(bibliographie|r[ée]f[ée]rences(\s+bibliographiques)?|liste des r[ée]f[ée]rences)\s*:?$/i.test(t)){ part=8; return; }
+    if(part===8){ var lab=t.replace(/^\s*\[?\d+\s*[.\])]\s*/,"").replace(/https?:\/\/\S+/g,"").replace(/\bdoi:\s*\S+/ig,"").replace(/\s+([.,;)])/g,"$1").replace(/\s{2,}/g," ").trim().replace(/[\s.,;]+$/,"");
+      urlsIn(el).forEach(function(u){ if(lab) BIBL[u]=lab; }); return; }
     var isHead=/^h[1-6]$/.test(tag);
     var boldOnly=tag==="p"&&el.querySelector("strong")&&txt(el.querySelector("strong"))===t&&t.length<90;
     var p=(isHead||boldOnly)?partOf(t):0;
-    if(p){ part=p; sub=""; curReco=null; curPan=null; return; }
+    if(p){ part=p; sub=""; curReco=null; curPan=null; curMots=null; lastCarte=null; curTit=null; return; }
     if(/^pour aller plus loin/i.test(t)&&t.length<40&&part>=4){ part=7; sub=""; return; }
     if(/^angles? morts?/i.test(t)&&t.length<40){ sub="angles"; return; }
     if(/^panneaux/i.test(t)&&t.length<60){ sub="panneaux"; return; }
@@ -810,13 +880,19 @@ function parseWordHtml(html){
       return;
     }
     var items=tag==="ul"||tag==="ol"?[].slice.call(el.querySelectorAll("li")):null;
+    /* « Les mots pour comprendre » écrit en paragraphes : le titre, puis une ligne « terme : définition » par paragraphe */
+    if((part===2||part===3)&&tag!=="table"&&/^les mots pour comprendre\s*:?$/i.test(t)){ curMots={type:"mots",titre:t.replace(/\s*:\s*$/,""),lignes:""}; (part===2?d.obs:d.enonces).push(curMots); return; }
+    if(curMots){ var ml=(items?items.map(txt):[t]); if(ml.every(motsLine)){ curMots.lignes+=(curMots.lignes?"\n":"")+ml.join("\n"); return; } curMots=null; }
     if(part===1){ (items||[el]).forEach(function(x){ var c=withRefs(x); if(c) d.constats.push(c); }); }
     else if(part===2){
-      if(tag==="table") return;
+      if(tag==="table"){ if(/^les mots pour comprendre/i.test(t)) d.obs.push(motsFromTable(el)); return; }
       if(sub==="angles"){ if(items) items.forEach(function(li){d.anglesMorts.push(endDot(txt(li)));}); else ang.push(t); return; }
-      if(/^m[ée]dia\s*[·:\-–]/i.test(t)){
+      /* lignes « Légende : » et « Sources : » sous une ligne « Média · » : texte et sources de la vignette */
+      if(lastCarte){ var lgm=t.match(/^l[ée]gende\s*:\s*(.+)$/i), srm=t.match(/^sources?\s*:\s*(.+)$/i);
+        if(lgm){ lastCarte.texte=lgm[1]; return; } if(srm){ lastCarte.sources=srm[1]; return; } lastCarte=null; }
+      if(/^m[ée]dias?\s*[·:\-–]/i.test(t)){
         var a=el.querySelector("a[href]"), href=a?a.getAttribute("href"):"";
-        d.obs.push({type:"carte",num:String(d.obs.filter(function(o){return o.type==="carte";}).length+1),titre:t.replace(/^m[ée]dia\s*[·:\-–]\s*/i,"").replace(/\s*:\s*(consulter|voir|ouvrir)\b.*$/i,"").trim(),url:isUrl(href)?href:"",position:"apres",texte:"",sources:""});
+        d.obs.push(lastCarte={type:"carte",num:String(d.obs.filter(function(o){return o.type==="carte";}).length+1),titre:t.replace(/^m[ée]dias?\s*[·:\-–]\s*/i,"").replace(/\s*:\s*(consulter|voir|ouvrir)\b.*$/i,"").trim(),url:isUrl(href)?href:"",position:"apres",texte:"",sources:""});
         return;
       }
       if(sub==="panneaux"){
@@ -825,11 +901,17 @@ function parseWordHtml(html){
         else if(curPan){ curPan.texte=(curPan.texte?curPan.texte+" ":"")+t; }
         return;
       }
+      if(!items&&t.length<=220&&allBold(el,t)){ d.obs.push({type:"soustitre",texte:t.replace(/\s*:\s*$/,"")}); return; }
       if(items){ items.forEach(function(li){ d.obs.push({type:"texte",texte:withRefs(li)}); }); return; }
       d.obs.push({type:"texte",texte:withRefs(el)});
     }
     else if(part===3){
-      (items||[el]).forEach(function(x){ var c=withRefs(x); if(cleanText(x).length<16) return;
+      if(tag==="table"){ if(/^les mots pour comprendre/i.test(t)) d.enonces.push(motsFromTable(el)); return; }
+      /* intertitre en gras : titre du constat qui suit */
+      if(!items&&t.length<=220&&allBold(el,t)){ curTit={type:"constat",chiffre:"",chiffreLegende:"",titre:t.replace(/\s*:\s*$/,""),texte:""}; d.enonces.push(curTit); return; }
+      (items||[el]).forEach(function(x){ var c=withRefs(x);
+        if(curTit){ var ct=curTit; curTit=null; if(!ct.texte&&c){ ct.texte=c; return; } }
+        if(cleanText(x).length<16) return;
         d.enonces.push({type:"constat",chiffre:"",chiffreLegende:"",titre:"",texte:c}); });
     }
     else if(part===4){
@@ -865,6 +947,7 @@ function parseWordHtml(html){
       if(boldOnly) bl.push("# "+t); else bl.push(mdText(el));
     }
   });
+  d.sources.forEach(function(x){ if(BIBL[x.url]) x.libelle=BIBL[x.url]; });
   d.anglesIntro=ang.join("\n");
   d.gagne1=bg.join("\n");
   /* images de « Pour aller plus loin » : ligne ![texte alternatif](image) suivie de la légende et du crédit */
@@ -925,8 +1008,8 @@ var LIB_ZIP="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 function loadScript(src){ return new Promise(function(res,rej){ if(document.querySelector('script[src="'+src+'"]')&&(src===LIB_DOCX?window.docx:window.JSZip)) return res(); var sc=document.createElement("script"); sc.src=src; sc.onload=function(){res();}; sc.onerror=rej; document.head.appendChild(sc); }); }
 function getPath(o,k){ return k.split(".").reduce(function(a,p){ return a==null?a:a[/^\d+$/.test(p)?+p:p]; },o); }
 function setPath(o,k,v){ var ps=k.split("."), a=o; for(var i=0;i<ps.length-1;i++){ a=a[/^\d+$/.test(ps[i])?+ps[i]:ps[i]]; if(a==null) return false; } var last=ps[ps.length-1]; last=/^\d+$/.test(last)?+last:last; if(!(last in a)) return false; a[last]=v; return true; }
-var OBLBL={texte:"Paragraphe",phrase:"Phrase-choc",chiffres:"Chiffres clés",soustitre:"Sous-titre",liste:"Liste de valeurs",panneau:"Panneau",note:"Note de sources",carte:"Lien vers une carte",image:"Image"};
-var ENLBL={constat:"Constat",encadre:"Encadré",loin:"Pour aller plus loin",image:"Image"};
+var OBLBL={texte:"Paragraphe",phrase:"Phrase-choc",chiffres:"Chiffres clés",soustitre:"Sous-titre",liste:"Liste de valeurs",panneau:"Panneau",note:"Note de sources",carte:"Lien vers une carte",image:"Image",mots:"Les mots pour comprendre"};
+var ENLBL={constat:"Constat",encadre:"Encadré",loin:"Pour aller plus loin",image:"Image",mots:"Les mots pour comprendre"};
 function reviewFields(d){
   var F=[];
   function add(part,label,key,multi){ var v=getPath(d,key); if(v==null) return; if(Array.isArray(v)?!v.length:!String(v).trim()) return; F.push({part:part,label:label,key:key,multi:multi||"s"}); }
@@ -941,6 +1024,7 @@ function reviewFields(d){
     else if(t==="liste"){ add(P2,L+" : introduction",k+"intro"); add(P2,L+" : lignes",k+"lignes","p"); }
     else if(t==="panneau"){ add(P2,L+" : titre",k+"titre"); add(P2,L+" : texte",k+"texte"); }
     else if(t==="carte"){ add(P2,L+" : titre",k+"titre"); add(P2,L+" : légende",k+"texte"); add(P2,L+" : sources",k+"sources"); }
+    else if(t==="mots"){ add(P2,L+" : titre",k+"titre"); add(P2,L+" : définitions",k+"lignes","p"); }
     else if(t==="image"){ add(P2,L+" : texte alternatif",k+"alt"); add(P2,L+" : légende",k+"legende"); add(P2,L+" : crédit",k+"credit"); }
     else add(P2,L,k+"texte",t==="texte"?"p":"s"); });
   add(P2,"Angles morts : introduction","anglesIntro","p");
@@ -948,6 +1032,7 @@ function reviewFields(d){
   add(P3,"Introduction","sciIntro");
   cnt={};
   d.enonces.forEach(function(e,i){ var t=e.type||"constat"; cnt[t]=(cnt[t]||0)+1; var L=ENLBL[t]+" "+cnt[t];
+    if(t==="mots"){ add(P3,L+" : titre","enonces."+i+".titre"); add(P3,L+" : définitions","enonces."+i+".lignes","p"); return; }
     if(t==="image"){ add(P3,L+" : texte alternatif","enonces."+i+".alt"); add(P3,L+" : légende","enonces."+i+".legende"); add(P3,L+" : crédit","enonces."+i+".credit"); return; }
     if(t==="constat"){ add(P3,L+" : chiffre","enonces."+i+".chiffre"); add(P3,L+" : légende du chiffre","enonces."+i+".chiffreLegende"); }
     if(t==="encadre") add(P3,L+" : étiquette","enonces."+i+".etiquette");
