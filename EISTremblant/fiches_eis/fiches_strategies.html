@@ -930,9 +930,10 @@ function parseWordHtml(html){
       var rm=t.match(/^(R\s?-?\s?\d+(?:\.\d+)?)\s*[—–\-:.]?\s*(.*)$/);
       if(rm&&(tag==="p"||isHead)){ curReco={code:rm[1].replace(/[\s-]/g,""),couleur:"",titre:rm[2].replace(/\s*:\s*$/,"").replace(/([^.])$/,"$1."),contexte:"",moyens:[]}; d.recos.push(curReco); return; }
       if(!curReco) return;
-      if(items) items.forEach(function(li){ curReco.moyens.push(endDot(txt(li))); });
-      else if(!curReco.moyens.length) curReco.contexte=(curReco.contexte?curReco.contexte+"\n":"")+t;
-      else curReco.moyens.push(endDot(t));
+      /* liens dans les recommandations : référence entre parenthèses -> numéro de source */
+      if(items) items.forEach(function(li){ curReco.moyens.push(endDot(withRefs(li))); });
+      else if(!curReco.moyens.length) curReco.contexte=(curReco.contexte?curReco.contexte+"\n":"")+withRefs(el);
+      else curReco.moyens.push(endDot(withRefs(el)));
     }
     else if(part===6){
       if(tag==="table"){ var tr2=tableRows(el), H2=tr2.head;
