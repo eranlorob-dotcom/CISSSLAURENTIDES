@@ -5,7 +5,7 @@ name: Pannes - collecte aux 10 min
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # GitHub peut retarder ou sauter des exécutions en période de pointe
+    - cron: "3-59/10 * * * *"   # minutes 3, 13, 23... (évite le haut de l'heure, très chargé chez GitHub)
   workflow_dispatch: {}
 
 permissions:
