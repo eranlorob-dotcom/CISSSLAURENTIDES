@@ -1,0 +1,55 @@
+name: Pannes - reconstruction quotidienne de la carte
+
+# Regroupe les instantanés en pannes et met à jour pannes/donnees/pannes_data.js,
+# lu par pannes/pannes_historique_laurentides.html. Voir pannes/collecte/README.md.
+
+on:
+  schedule:
+    - cron: "37 9 * * *"     # chaque jour vers 4 h 37 (heure normale de l'Est)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pannes-reconstruction
+  cancel-in-progress: false
+
+jobs:
+  reconstruction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Code et carte (main)
+        uses: actions/checkout@v4
+        with:
+          path: code
+          sparse-checkout: pannes
+
+      - name: Données (branche donnees-pannes)
+        uses: actions/checkout@v4
+        with:
+          ref: donnees-pannes
+          path: donnees
+
+      - name: Reconstruire les pannes
+        run: |
+          python3 code/pannes/collecte/reconstruire.py \
+            --donnees donnees \
+            --amorce code/pannes/donnees \
+            --municipalites code/pannes/donnees/municipalites_rss15.geojson \
+            --sortie code/pannes/donnees/pannes_data.js
+
+      - name: Publier
+        working-directory: code
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pannes/donnees/pannes_data.js
+          if git diff --cached --quiet; then echo "Aucun changement."; exit 0; fi
+          git commit -q -m "Pannes : mise à jour quotidienne des données de la carte"
+          for i in 1 2 3; do
+            git push -q && exit 0
+            sleep 5; git pull --rebase -q
+          done
+          exit 1

@@ -1,0 +1,50 @@
+name: Pannes - collecte aux 10 min
+
+# Télécharge les pannes en cours d'Hydro-Québec (données ouvertes) et les
+# ajoute à la branche donnees-pannes. Voir pannes/collecte/README.md.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # GitHub peut retarder ou sauter des exécutions en période de pointe
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pannes-collecte
+  cancel-in-progress: false
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Code de collecte (main)
+        uses: actions/checkout@v4
+        with:
+          path: code
+          sparse-checkout: pannes/collecte
+
+      - name: Données (branche donnees-pannes)
+        uses: actions/checkout@v4
+        with:
+          ref: donnees-pannes
+          path: donnees
+
+      - name: Collecter
+        run: python3 code/pannes/collecte/collecte.py --dossier donnees
+
+      - name: Enregistrer
+        working-directory: donnees
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Aucun changement."; exit 0; fi
+          git commit -q -m "Collecte des pannes $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do
+            git push -q && exit 0
+            sleep 5; git pull --rebase -q
+          done
+          exit 1
