@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Secteur Ouest de Saint-Jérôme — Portrait EIS — Santé Québec Laurentides</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#140C74; --teal:#21AEAD; --blue:#0482D3; --white:#FFFFFF;
+  --teal-d:#178f8e; --teal-l:#5fd0cf; --blue-d:#0366a6; --blue-l:#6aa6e8; --indigo:#5b54c0;
+  --bg:#070620; --bg2:#0b0930; --panel:#11103e; --panel2:#181a52;
+  --line:#2a2870; --line2:#1d1b50;
+  --ink:#eef0fb; --ink2:#c4c8ea; --muted:#8b8fc4;
+  --accent:var(--teal); --accent2:var(--blue);
+  --fs:1rem;
+}
+body.theme-light{
+  --bg:#ffffff; --bg2:#f4f6fc; --panel:#ffffff; --panel2:#eef1fb;
+  --line:#d8def0; --line2:#e6eaf7; --ink:#14143a; --ink2:#3a3f6e; --muted:#7a80a8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Source Sans 3",system-ui,sans-serif;font-size:var(--fs);
+  background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow:hidden}
+.mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+a{color:var(--teal)}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh}
+header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 22px;
+  background:linear-gradient(100deg,var(--bg2) 0%,#161354 60%,#1c2a8a 100%);
+  border-bottom:1px solid var(--line);z-index:1200;color:var(--ink)}
+/* l'en-tête reste sombre (marine) quel que soit le fond de carte */
+header.top{--bg2:#0b0930;--ink:#eef0fb;--ink2:#c4c8ea;--panel2:#181a52;--line:#2a2870;--muted:#8b8fc4}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.mark{width:40px;height:40px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,var(--teal),var(--navy) 75%);
+  box-shadow:0 0 0 1px #21aead33,inset 0 0 14px #00000040}
+.mark svg{width:22px;height:22px}
+.title h1{font-size:1.22rem;font-weight:700;line-height:1.12}
+.title h1 span{color:var(--teal)}
+.title p{font-size:.8rem;color:var(--ink2);font-weight:400;margin-top:2px}
+.spacer{flex:1 1 auto}
+.tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.tools select{appearance:none;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+  border-radius:9px;padding:7px 12px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;min-height:32px}
+.tools select:focus{outline:none;border-color:var(--teal)}
+.badge{font-size:.72rem;font-weight:700;letter-spacing:.4px;padding:4px 11px;border-radius:999px;
+  background:#21aead1f;color:var(--teal);border:1px solid #21aead40;white-space:nowrap}
+.fontctl{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.fontctl button{background:transparent;border:0;color:var(--ink2);cursor:pointer;width:32px;height:32px;font:inherit;font-weight:700}
+.fontctl button:hover{background:#ffffff14;color:var(--ink)}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink2);min-height:32px;
+  border-radius:9px;padding:7px 12px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--teal);color:var(--ink)}
+.btn.on{border-color:var(--teal);color:var(--ink);background:#21aead22}
+.main{position:relative;display:grid;grid-template-columns:380px 1fr;min-height:0;transition:grid-template-columns .3s ease}
+.main.collapsed{grid-template-columns:0 1fr}
+.panel{width:380px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;
+  padding:18px 18px 26px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;transition:transform .3s ease}
+.panel::-webkit-scrollbar{width:8px}
+.panel::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.main.collapsed .panel{transform:translateX(-100%)}
+#map{position:relative;height:100%;width:100%;background:var(--bg);outline:none}
+.leaflet-control-zoom a{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 85%,transparent)!important;color:var(--muted)!important;font-size:10px}
+.leaflet-control-attribution a{color:var(--teal)!important}
+.eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:700;margin:16px 0 2px}
+.eyebrow:first-child{margin-top:0}
+.scopename{font-size:1.4rem;font-weight:700;line-height:1.12;margin-bottom:2px}
+.scopesub{font-size:.84rem;color:var(--muted);margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hero{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:16px;padding:16px 18px}
+.hero .lab{font-size:.82rem;color:var(--ink2);font-weight:600}
+.hero .big{font-size:3.2rem;font-weight:900;line-height:1;letter-spacing:-1.5px;color:var(--ink);margin:4px 0 2px}
+.hero .big small{font-size:1.3rem;font-weight:700;color:var(--teal);margin-left:3px}
+.hero .sub{font-size:.86rem;color:var(--ink2)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kpi{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:10px 12px}
+.kpi .v{font-size:1.45rem;font-weight:500;color:var(--ink)}
+.kpi .l{font-size:.76rem;color:var(--muted);line-height:1.3}
+.notes{margin-top:14px;font-size:.86rem;color:var(--ink2);line-height:1.5}
+.notes li{margin:0 0 7px 16px}
+table.ind{width:100%;border-collapse:collapse;margin-top:14px;font-size:.82rem}
+table.ind td{padding:6px 4px;border-bottom:1px solid var(--line2);color:var(--ink2);vertical-align:top}
+table.ind td.v{text-align:right;color:var(--ink);white-space:nowrap}
+table.ind td.c{font-size:.76rem;text-align:right;color:var(--muted);white-space:nowrap}
+table.ind th{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;text-align:right;padding:4px;font-weight:700}
+table.ind th:first-child{text-align:left}
+table.ind tr.cur td{color:var(--teal)}
+.src{margin-top:18px;font-size:.72rem;color:var(--muted);line-height:1.5;border-top:1px solid var(--line2);padding-top:12px}
+.back{margin-bottom:12px}
+#legend{position:absolute;bottom:20px;left:20px;z-index:600;background:var(--panel);
+  background:color-mix(in srgb,var(--panel) 96%,transparent);backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:12px;padding:13px 15px;min-width:220px;max-width:260px}
+.legend-title{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px}
+.legend-scale{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-bottom:6px}
+.legend-scale div{flex:1}
+.legend-labels{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted)}
+.legend-item{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.78rem;color:var(--ink2)}
+.legend-sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);flex:0 0 auto}
+.legend-dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+.legend-sep{border-top:1px solid var(--line2);margin:10px 0 2px}
+#methodo{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:600}
+#methodo-btn{background:var(--panel);border:1px solid var(--line);color:var(--ink2);
+  padding:7px 15px;border-radius:999px;font:inherit;font-size:.78rem;cursor:pointer;min-height:32px}
+#methodo-btn:hover{color:var(--ink);border-color:var(--teal)}
+#methodo-content{display:none;position:absolute;bottom:42px;left:50%;transform:translateX(-50%);
+  width:min(560px,90vw);max-height:65vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:18px 20px;font-size:.82rem;line-height:1.6;color:var(--ink2);box-shadow:0 12px 40px #0008}
+#methodo-content.show{display:block}
+#methodo-content h4{color:var(--ink);font-size:.95rem;margin:10px 0 6px}
+#methodo-content h4:first-child{margin-top:0}
+#methodo-content ul{margin-left:18px}
+.formula{background:var(--panel2);padding:8px 12px;border-radius:8px;margin:8px 0;
+  font-family:"JetBrains Mono",monospace;font-size:.78rem;color:var(--teal)}
+.muni-tooltip{background:var(--panel2)!important;border:1px solid var(--line)!important;color:var(--ink)!important;
+  border-radius:9px!important;padding:9px 13px!important;font-family:"Source Sans 3"!important;
+  font-size:.8rem!important;box-shadow:0 6px 20px #0007!important}
+.muni-tooltip .tt-nom{font-weight:700;font-size:.92rem}
+.muni-tooltip .tt-mrc{color:var(--muted);font-size:.74rem}
+.muni-tooltip .tt-val{font-family:"JetBrains Mono";font-weight:700;font-size:1.25rem;margin-top:5px}
+.leaflet-tooltip-top:before,.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{border-color:transparent!important}
+#panel-toggle{position:absolute;top:14px;left:0;z-index:700;background:var(--panel);
+  border:1px solid var(--line);color:var(--ink);width:26px;height:34px;border-radius:0 8px 8px 0;
+  cursor:pointer;font-size:13px}
+@media(max-width:800px){
+  .main{grid-template-columns:1fr}
+  .main.collapsed{grid-template-columns:1fr}
+  .panel{position:absolute;inset:auto 0 0 0;width:auto;height:56vh;border-right:none;border-top:1px solid var(--line);z-index:800}
+  .main.collapsed .panel{transform:translateY(100%)}
+  #panel-toggle{display:none}
+  #legend{bottom:auto;top:14px;left:auto;right:12px}
+  #methodo{bottom:auto;top:14px;left:20px;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/><circle cx="12" cy="9" r="2.4"/></svg></div>
+      <div class="title">
+        <h1>Secteur Ouest de Saint-Jérôme <span>Portrait EIS</span></h1>
+        <p>Caractéristiques actuelles du secteur par aire de diffusion · CISSS des Laurentides — Direction de santé publique</p>
+      </div>
+    </div>
+    <span class="badge">Phase prospection · déc. 2026</span>
+    <div class="spacer"></div>
+    <div class="tools">
+      <select id="sel-ind" title="Indicateur affiché"></select>
+      <select id="sel-base" title="Fond de carte"></select>
+      <button class="btn on" id="tg-arrets" onclick="toggleLayer('arrets')" title="Afficher ou masquer les arrêts">Arrêts</button>
+      <button class="btn on" id="tg-lieux" onclick="toggleLayer('lieux')" title="Afficher ou masquer les lieux sensibles">Lieux sensibles</button>
+      <button class="btn on" id="tg-commerces" onclick="toggleLayer('commerces')" title="Afficher ou masquer les commerces alimentaires">Alimentation</button>
+      <div class="fontctl"><button onclick="setFont(-1)" title="Réduire le texte">A−</button><button onclick="setFont(1)" title="Agrandir le texte">A+</button></div>
+      <button class="btn" onclick="exportGeoJSON()">⬇ GeoJSON</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="panel" id="panel">
+      <div id="vue-secteur"></div>
+      <div id="vue-ad" style="display:none"></div>
+    </aside>
+
+    <div id="map">
+      <button id="panel-toggle" onclick="togglePanel()" title="Replier le panneau">◀</button>
+      <div id="legend"></div>
+      <div id="methodo">
+        <button id="methodo-btn" onclick="toggleMethodo()">ⓘ Méthodologie</button>
+        <div id="methodo-content">
+          <h4>Périmètre du secteur</h4>
+          <p>Le périmètre a été numérisé à partir de la carte « Limite du secteur d'intervention » du Concept d'aménagement du secteur Ouest (Ville de Saint-Jérôme et Atelier Urbain, juin 2025, p. 8), puis géoréférencé sur quatre intersections (Lajeunesse Ouest/Lamontagne, Lajeunesse Ouest/Roland-Godard, Lamontagne/Lauzanne, Roland-Godard/De Martigny Ouest). Précision estimée : 50 à 70 m. À remplacer par le fichier officiel de la Ville.</p>
+          <h4>Aires de diffusion</h4>
+          <p>Les indicateurs sont ceux des applis de la DSP, à l'échelle des aires de diffusion (AD) du recensement de 2021. Seules les AD dont au moins 5 % de la superficie est dans le périmètre sont affichées. La population du secteur est estimée au prorata de la superficie :</p>
+          <div class="formula">pop_secteur ≈ Σ pop_AD × (superficie AD dans le secteur ÷ superficie AD)</div>
+          <p>Cette estimation est approximative : une bonne partie du secteur est industrielle ou boisée, et la population n'y est pas répartie uniformément. Les valeurs d'une AD s'appliquent à toute l'AD, y compris la partie hors du secteur.</p>
+          <h4>Moyennes du secteur</h4>
+          <p>Les moyennes de plusieurs AD ne sont jamais arithmétiques. Les indicateurs démographiques, socio-économiques et d'accès sont pondérés par la population résidant dans la partie de chaque AD comprise dans le secteur ; la température de surface et la canopée, par la superficie de cette partie. Les quintiles de défavorisation ne sont pas moyennés : on présente la part de la population dans les quintiles 4 et 5.</p>
+          <div class="formula">moy_secteur = Σ (valeur_AD × pop_AD_dans_secteur) ÷ Σ pop_AD_dans_secteur</div>
+          <div class="formula">pop_AD_dans_secteur ≈ pop_AD × (superficie AD dans le secteur ÷ superficie AD)</div>
+          
+<h4>Couches ponctuelles</h4>
+          <ul>
+            <li>Arrêts : exo Laurentides, avec le nombre de départs par jour (semaine, samedi, dimanche) ; les arrêts « sur demande » sont ceux du transport à la demande.</li>
+            <li>Lieux sensibles : écoles, services de garde et organismes recensés par l'appli Îlots de chaleur. L'école primaire L'Étincelle n'y figure pas encore.</li>
+            <li>Commerces alimentaires : instantané OpenStreetMap de juillet 2026 (appli Déserts et marais alimentaires), dans un rayon d'environ 1 km.</li>
+          </ul>
+          <p class="src" style="margin-top:10px">Sources : Ville de Saint-Jérôme (Concept d'aménagement, 2025) · Statistique Canada, recensement 2021 · ISQ, projections de ménages · INSPQ, indice de défavorisation · exo · OpenStreetMap · Gouvernement du Québec (carte gouvernementale et orthophotos) · applis Diagnostic habitation, Vulnérabilité climatique, Atlas de la vulnérabilité aux CC, Îlots de chaleur, 3-30-300, Plein air de proximité, Désavantage en mobilité et Déserts alimentaires · Santé Québec Laurentides — Direction de santé publique · Mise à jour 2026-12-05</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+var DATA={"secteur":{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"nom":"Secteur Ouest de Saint-Jérôme","municipalite":"Saint-Jérôme","code_mun":"75017","source":"Numérisé à partir de la carte « Limite du secteur d'intervention », Concept d'aménagement du secteur Ouest, Ville de Saint-Jérôme / Atelier Urbain, juin 2025, p. 8","methode":"Géoréférencement par 4 points de contrôle (intersections Lajeunesse/Lamontagne, Lajeunesse/Roland-Godard, Lamontagne/Lauzanne, Roland-Godard/De Martigny), transformation de similarité","precision_estimee_m":30,"superficie_km2":5.45,"date":"2026-12-05"},"geometry":{"type":"Polygon","coordinates":[[[-74.0777,45.77874],[-74.07761,45.77847],[-74.07732,45.77836],[-74.07749,45.77821],[-74.07749,45.77801],[-74.07728,45.77754],[-74.07707,45.77745],[-74.0772,45.77719],[-74.07703,45.77655],[-74.07674,45.7764],[-74.06948,45.77716],[-74.06894,45.77687],[-74.06557,45.77722],[-74.06532,45.77634],[-74.06507,45.77626],[-74.05623,45.77696],[-74.05594,45.7771],[-74.05606,45.77742],[-74.05598,45.77754],[-74.05235,45.77789],[-74.05223,45.7778],[-74.05227,45.77751],[-74.0521,45.77737],[-74.05131,45.77739],[-74.05118,45.77731],[-74.05102,45.77678],[-74.05114,45.7764],[-74.0506,45.77483],[-74.04981,45.77483],[-74.04948,45.775],[-74.04847,45.77506],[-74.04831,45.77492],[-74.04789,45.77492],[-74.04772,45.77477],[-74.0476,45.77404],[-74.04731,45.7739],[-74.04556,45.77416],[-74.04489,45.77407],[-74.04347,45.77425],[-74.04326,45.77392],[-74.04272,45.77395],[-74.0426,45.77387],[-74.04156,45.76981],[-74.0413,45.76961],[-74.04122,45.76905],[-74.0411,45.76894],[-74.03243,45.7699],[-74.03213,45.77004],[-74.03247,45.77179],[-74.03238,45.77194],[-74.03005,45.77211],[-74.02972,45.77232],[-74.02942,45.77217],[-74.02876,45.7722],[-74.02846,45.77235],[-74.02901,45.77495],[-74.02913,45.77664],[-74.02942,45.77818],[-74.02392,45.77859],[-74.02309,45.77944],[-74.02305,45.78113],[-74.02092,45.78326],[-74.02105,45.7865],[-74.02138,45.78664],[-74.02459,45.78626],[-74.02621,45.78626],[-74.02963,45.78647],[-74.03426,45.78588],[-74.03626,45.7858],[-74.03726,45.78982],[-74.03739,45.78994],[-74.03939,45.78979],[-74.04285,45.78936],[-74.04318,45.78906],[-74.04335,45.78906],[-74.04601,45.79055],[-74.04827,45.79038],[-74.04923,45.79081],[-74.05056,45.79017],[-74.05156,45.78994],[-74.05173,45.79006],[-74.05181,45.79038],[-74.05248,45.79087],[-74.05314,45.79087],[-74.0541,45.79073],[-74.05423,45.79061],[-74.05406,45.78924],[-74.05393,45.78912],[-74.05339,45.78906],[-74.05323,45.78836],[-74.05331,45.78816],[-74.05389,45.7881],[-74.05406,45.78795],[-74.05348,45.78521],[-74.0536,45.78504],[-74.05752,45.78478],[-74.05765,45.78486],[-74.05802,45.78746],[-74.05819,45.78769],[-74.0589,45.78772],[-74.06256,45.7874],[-74.06269,45.78749],[-74.06282,45.78839],[-74.0624,45.78863],[-74.06256,45.78892],[-74.0639,45.78889],[-74.06461,45.78877],[-74.06502,45.78839],[-74.06486,45.78749],[-74.0644,45.78734],[-74.06377,45.78434],[-74.06682,45.7841],[-74.06694,45.78399],[-74.06686,45.78349],[-74.06698,45.78337],[-74.06732,45.7834],[-74.06757,45.78332],[-74.06757,45.78267],[-74.06769,45.78262],[-74.07069,45.7823],[-74.07124,45.7825],[-74.07203,45.78244],[-74.07228,45.78235],[-74.0724,45.78203],[-74.07553,45.78171],[-74.0757,45.78145],[-74.07545,45.78125],[-74.07465,45.78125],[-74.07424,45.77926],[-74.07757,45.77885],[-74.0777,45.77874]]]}}]},"ad":{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"nom":"AD 24750040","adidu":"24750040","part_dans_secteur_2021":34,"pop2021":1421.0,"menages":830.0,"pct_locataires":91.3,"pct_65plus":27.1,"revenu_median_approx":50400.0,"quintile_mat_RSS":3.0,"quintile_soc_RSS":5.0,"menages_proj_2041_ref":1026.0,"temp_surface_moy_C":31.8,"ndvi_moy":0.4,"indice_vuln_clim_moy":0.7,"vuln_chaleur_atlas":"Forte vulnérabilité","pct_faible_revenu":22.3,"pct_personnes_seules":49.4,"pct_fam_monoparentales":20.0,"pct_sans_diplome":36.1,"pct_loyer_30pct_revenu":51.5,"pct_log_3arbres_30m":56.1,"pct_log_canopee30_250m":62.4,"pct_log_parc_300m":12.6,"canopee_pct":32.0,"dist_parc_m":463.0,"score_pleinair":77.2,"sup_secteur_km2":0.855,"pop_secteur":483},"geometry":{"type":"Polygon","coordinates":[[[-74.02027,45.78807],[-74.01599,45.78936],[-74.01479,45.78883],[-74.01168,45.7891],[-74.01052,45.78709],[-74.01174,45.78631],[-74.01593,45.78781],[-74.01624,45.78623],[-74.01823,45.78628],[-74.01823,45.78352],[-74.01622,45.78099],[-74.01593,45.77953],[-74.03118,45.7782],[-74.03213,45.78098],[-74.03437,45.78137],[-74.0362,45.78299],[-74.03857,45.79347],[-74.02888,45.79475],[-74.02916,45.79593],[-74.02505,45.79626],[-74.02087,45.79303],[-74.02027,45.78807]]]}},{"type":"Feature","properties":{"nom":"AD 24750160","adidu":"24750160","part_dans_secteur_2021":51,"pop2021":1809.0,"menages":912.0,"pct_locataires":55.0,"pct_65plus":19.2,"revenu_median_approx":59200.0,"quintile_mat_RSS":2.0,"quintile_soc_RSS":5.0,"menages_proj_2041_ref":1015.0,"temp_surface_moy_C":30.3,"ndvi_moy":0.6,"indice_vuln_clim_moy":0.5,"vuln_chaleur_atlas":"Vulnérabilité modérée","pct_faible_revenu":9.1,"pct_personnes_seules":37.1,"pct_fam_monoparentales":20.7,"pct_sans_diplome":18.9,"pct_loyer_30pct_revenu":24.1,"pct_log_3arbres_30m":60.3,"pct_log_canopee30_250m":61.3,"pct_log_parc_300m":9.1,"canopee_pct":57.5,"dist_parc_m":325.0,"score_pleinair":77.0,"sup_secteur_km2":0.455,"pop_secteur":923},"geometry":{"type":"Polygon","coordinates":[[[-74.03857,45.79347],[-74.03697,45.78606],[-74.04674,45.78496],[-74.04777,45.78897],[-74.05312,45.78841],[-74.05351,45.7897],[-74.05435,45.78989],[-74.05124,45.7903],[-74.04794,45.79259],[-74.04169,45.7942],[-74.03203,45.79505],[-74.02916,45.79593],[-74.02888,45.79475],[-74.03857,45.79347]]]}},{"type":"Feature","properties":{"nom":"AD 24750161","adidu":"24750161","part_dans_secteur_2021":63,"pop2021":631.0,"menages":283.0,"pct_locataires":28.6,"pct_65plus":23.8,"revenu_median_approx":69500.0,"quintile_mat_RSS":4.0,"quintile_soc_RSS":2.0,"menages_proj_2041_ref":338.0,"temp_surface_moy_C":26.9,"ndvi_moy":0.7,"indice_vuln_clim_moy":0.4,"vuln_chaleur_atlas":"Vulnérabilité modérée","pct_faible_revenu":14.1,"pct_personnes_seules":26.4,"pct_fam_monoparentales":13.2,"pct_sans_diplome":34.0,"pct_loyer_30pct_revenu":28.6,"pct_log_3arbres_30m":91.8,"pct_log_canopee30_250m":100.0,"pct_log_parc_300m":10.2,"canopee_pct":72.4,"dist_parc_m":879.0,"score_pleinair":73.8,"sup_secteur_km2":1.759,"pop_secteur":398},"geometry":{"type":"Polygon","coordinates":[[[-74.04815,45.789],[-74.04674,45.78496],[-74.05217,45.7844],[-74.05079,45.77861],[-74.05177,45.77808],[-74.05521,45.7778],[-74.05577,45.77824],[-74.07459,45.77577],[-74.07775,45.77298],[-74.07751,45.77638],[-74.07922,45.78161],[-74.07975,45.78561],[-74.06943,45.78682],[-74.06674,45.78885],[-74.05401,45.78988],[-74.05312,45.78841],[-74.04815,45.789]]]}},{"type":"Feature","properties":{"nom":"AD 24750163","adidu":"24750163","part_dans_secteur_2021":6,"pop2021":1465.0,"menages":541.0,"pct_locataires":11.5,"pct_65plus":13.3,"revenu_median_approx":92000.0,"quintile_mat_RSS":3.0,"quintile_soc_RSS":1.0,"menages_proj_2041_ref":598.0,"temp_surface_moy_C":27.3,"ndvi_moy":0.8,"indice_vuln_clim_moy":0.2,"vuln_chaleur_atlas":"Faible vulnérabilité","pct_faible_revenu":4.4,"pct_personnes_seules":13.3,"pct_fam_monoparentales":11.9,"pct_sans_diplome":16.8,"pct_loyer_30pct_revenu":30.0,"pct_log_3arbres_30m":33.3,"pct_log_canopee30_250m":66.7,"pct_log_parc_300m":100.0,"canopee_pct":80.1,"dist_parc_m":548.0,"score_pleinair":79.8,"sup_secteur_km2":0.122,"pop_secteur":88},"geometry":{"type":"Polygon","coordinates":[[[-74.05079,45.77861],[-74.04787,45.7674],[-74.04102,45.76548],[-74.03917,45.76371],[-74.07743,45.77179],[-74.07783,45.77236],[-74.07459,45.77577],[-74.05577,45.77824],[-74.05377,45.77777],[-74.05079,45.77861]]]}},{"type":"Feature","properties":{"nom":"AD 24750162","adidu":"24750162","part_dans_secteur_2021":82,"pop2021":921.0,"menages":399.0,"pct_locataires":38.3,"pct_65plus":18.1,"revenu_median_approx":69500.0,"quintile_mat_RSS":4.0,"quintile_soc_RSS":2.0,"menages_proj_2041_ref":487.0,"temp_surface_moy_C":29.9,"ndvi_moy":0.6,"indice_vuln_clim_moy":0.5,"vuln_chaleur_atlas":"Vulnérabilité modérée","pct_faible_revenu":14.2,"pct_personnes_seules":25.4,"pct_fam_monoparentales":11.6,"pct_sans_diplome":32.6,"pct_loyer_30pct_revenu":58.8,"pct_log_3arbres_30m":56.5,"pct_log_canopee30_250m":48.3,"pct_log_parc_300m":2.2,"canopee_pct":61.2,"dist_parc_m":675.0,"score_pleinair":73.5,"sup_secteur_km2":2.211,"pop_secteur":755},"geometry":{"type":"Polygon","coordinates":[[[-74.03437,45.78137],[-74.03213,45.78098],[-74.03118,45.7782],[-74.0296,45.77839],[-74.02859,45.77247],[-74.02924,45.77306],[-74.03182,45.77279],[-74.03248,45.7721],[-74.03274,45.77018],[-74.03121,45.77021],[-74.03102,45.76859],[-74.03676,45.76763],[-74.03706,45.76874],[-74.04806,45.76775],[-74.05217,45.7844],[-74.03697,45.78606],[-74.0362,45.78299],[-74.03437,45.78137]]]}}]},"arrets":{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"cat":"arret","nom":"Monseigneur-Dubois / Lajeunesse Ouest","sur_demande":false,"dep_semaine":46,"dep_samedi":29,"dep_dimanche":29,"service":"exo Laurentides","lignes":["231","233","234"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.018727,45.788716]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse Ouest / de l'Industrie","sur_demande":false,"dep_semaine":46,"dep_samedi":29,"dep_dimanche":29,"service":"exo Laurentides","lignes":["231","233","234"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.021074,45.787272]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lauzanne / Lamontagne","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.050475,45.776764]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / devant le civique 603","sur_demande":false,"dep_semaine":21,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["232"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.029457,45.779462]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse Ouest / de l'Industrie","sur_demande":false,"dep_semaine":21,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["232"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.021637,45.786841]}},{"type":"Feature","properties":{"cat":"arret","nom":"de La Salette / de Chantilly","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["303"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.049672,45.79111]}},{"type":"Feature","properties":{"cat":"arret","nom":"Montée Saint-Nicolas / CEP Saint-Jérôme","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.030516,45.768699]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lamontagne / Hatin","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.049176,45.773132]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lamontagne / Robert","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.048903,45.771025]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lamontagne / Leduc","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.04263,45.765808]}},{"type":"Feature","properties":{"cat":"arret","nom":"Montée Saint-Nicolas / des Noisetiers","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.034677,45.766039]}},{"type":"Feature","properties":{"cat":"arret","nom":"Montée Saint-Nicolas / de la Faune","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.032776,45.767904]}},{"type":"Feature","properties":{"cat":"arret","nom":"Montée Saint-Nicolas / du Jardin-des-Hirondelles","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.029973,45.768594]}},{"type":"Feature","properties":{"cat":"arret","nom":"Bertrand / des Lacs","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["303"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.079479,45.7819]}},{"type":"Feature","properties":{"cat":"arret","nom":"de La Salette / Guillaume","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["303"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.069409,45.786831]}},{"type":"Feature","properties":{"cat":"arret","nom":"de La Salette / du Joli-Bourg","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["303"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.066318,45.788883]}},{"type":"Feature","properties":{"cat":"arret","nom":"de La Salette / Pascal","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["303"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.062821,45.789163]}},{"type":"Feature","properties":{"cat":"arret","nom":"de La Salette / Albert-Camus","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["303"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.055654,45.789735]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lamontagne / Lajeunesse Ouest","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.052152,45.784325]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lamontagne / devant le Parachutisme Adrénaline","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.051643,45.782236]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse / Cusson","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.046783,45.784952]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse / Jacinthe","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.043755,45.785325]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse / Leblond","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.037895,45.786151]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse / Martel","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.037249,45.785931]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse Ouest / Maisonneuve","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.040454,45.785637]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / Lajeunesse Ouest","sur_demande":false,"dep_semaine":21,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["232"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.029023,45.786509]}},{"type":"Feature","properties":{"cat":"arret","nom":"Monseigneur-Dubois / devant le civique 681","sur_demande":false,"dep_semaine":46,"dep_samedi":29,"dep_dimanche":29,"service":"exo Laurentides","lignes":["232","233","234"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.018568,45.789213]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse Ouest / devant le civique 430","sur_demande":false,"dep_semaine":22,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["231"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.028043,45.786778]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / De Martigny Ouest","sur_demande":false,"dep_semaine":22,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["231"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.029753,45.778639]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / Montée Saint-Nicolas","sur_demande":false,"dep_semaine":22,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["231"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.028116,45.769434]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / Lajeunesse Ouest","sur_demande":false,"dep_semaine":22,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["231"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.029324,45.786398]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / Larry Ball","sur_demande":false,"dep_semaine":21,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["232"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.028498,45.772335]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / devant le civique 721","sur_demande":false,"dep_semaine":21,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["232"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.029092,45.78338]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / devant le civique 700","sur_demande":false,"dep_semaine":22,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["231"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.029707,45.783035]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / Larry Ball","sur_demande":false,"dep_semaine":22,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["231"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.028735,45.772584]}},{"type":"Feature","properties":{"cat":"arret","nom":"Maisonneuve / de la Salette","sur_demande":false,"dep_semaine":14,"dep_samedi":8,"dep_dimanche":8,"service":"exo Laurentides","lignes":["234"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.046644,45.793095]}},{"type":"Feature","properties":{"cat":"arret","nom":"de la Salette / des Manoirs","sur_demande":false,"dep_semaine":14,"dep_samedi":8,"dep_dimanche":8,"service":"exo Laurentides","lignes":["234"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.043856,45.793174]}},{"type":"Feature","properties":{"cat":"arret","nom":"de l'Industrie / Lajeunesse Ouest","sur_demande":false,"dep_semaine":25,"dep_samedi":15,"dep_dimanche":15,"service":"exo Laurentides","lignes":["233","234"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.021511,45.787141]}},{"type":"Feature","properties":{"cat":"arret","nom":"de La Salette / Maisonneuve","sur_demande":false,"dep_semaine":12,"dep_samedi":8,"dep_dimanche":8,"service":"exo Laurentides","lignes":["233"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.046138,45.793054]}},{"type":"Feature","properties":{"cat":"arret","nom":"Roland-Godard / Montée Saint-Nicolas","sur_demande":false,"dep_semaine":21,"dep_samedi":14,"dep_dimanche":14,"service":"exo Laurentides","lignes":["232"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.027698,45.768755]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse Ouest / Jean-Paul-Riopelle","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.033484,45.786389]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse Ouest / Maisonneuve","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.04009,45.785859]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lajeunesse Ouest / Jean-Paul-Riopelle","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.034221,45.786174]}},{"type":"Feature","properties":{"cat":"arret","nom":"Salette / Guillaume","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["303"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.069539,45.786642]}},{"type":"Feature","properties":{"cat":"arret","nom":"de La Salette / de Chantilly","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["303"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.049491,45.791661]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lamontagne / Leduc","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.042028,45.765883]}},{"type":"Feature","properties":{"cat":"arret","nom":"Saint-Nicolas / de la Faune","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.032728,45.768177]}},{"type":"Feature","properties":{"cat":"arret","nom":"Saint-Nicolas / Léo","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.034594,45.766292]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lamontagne / Hatin","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.049433,45.773351]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lamontagne / Robert","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.048645,45.770761]}},{"type":"Feature","properties":{"cat":"arret","nom":"Lamontagne / Lauzanne","sur_demande":true,"dep_semaine":0,"dep_samedi":0,"dep_dimanche":0,"service":"exo Laurentides","lignes":["312"],"dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.050227,45.776716]}},{"type":"Feature","properties":{"cat":"arret","nom":"99-40 · Roland-Godard / Montée Saint-Nicolas (Centre d'études professionnelles Saint-Jérôme)","sur_demande":false,"dep_semaine":2,"dep_samedi":0,"dep_dimanche":0,"service":"MRC d'Argenteuil","lignes":["Circuit Argenteuil-Saint-Jérôme"],"dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.03055,45.76868]}}]},"lieux":{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"cat":"lieu","type":"jeunesse","nom":"École secondaire du Flambeau","adresse":"1031 Bd Lajeunesse O, Saint-Jérôme, QC J5L 1K3","dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.045537,45.783964]}},{"type":"Feature","properties":{"cat":"lieu","type":"jeunesse","nom":"École de la Source","adresse":"520 Bd de la Salette, Saint-Jérôme, QC J5L 2J1","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.045773,45.793624]}},{"type":"Feature","properties":{"cat":"lieu","type":"jeunesse","nom":"École secondaire des-Studios","adresse":"909 Mnt Saint-Nicolas, Saint-Jérôme, QC J5L 2P4","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.029018,45.769603]}},{"type":"Feature","properties":{"cat":"lieu","type":"refuges","nom":"Bibliothèque du Frère-Marie-Victorin","adresse":"de, 450 Bd de la Salette, Saint-Jérôme, QC J5L 2J1","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.044327,45.793976]}},{"type":"Feature","properties":{"cat":"lieu","type":"jeunesse","nom":"Centre éducatif les petits papillons","adresse":"999 Rue Martel, Saint-Jérôme, QC J5L 1Z5","dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.03739,45.785755]}},{"type":"Feature","properties":{"cat":"lieu","type":"jeunesse","nom":"Garderie Coeur D'enfant III Inc.","adresse":"1014 Rue Lamontagne, Saint-Jérôme, QC J5L 0K6","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.053476,45.791273]}},{"type":"Feature","properties":{"cat":"lieu","type":"jeunesse","nom":"Maison des Jeunes L'Avenue 12-17","adresse":"450 Bd de la Salette, Saint-Jérôme, QC J5L 2J1","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.04423,45.793951]}},{"type":"Feature","properties":{"cat":"lieu","type":"jeunesse","nom":"Centre d'études professionnelles Saint-Jérôme","adresse":"917 Mnt Saint-Nicolas, Saint-Jérôme, QC J5L 2P9","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.031205,45.769896]}},{"type":"Feature","properties":{"cat":"lieu","type":"communautaire","nom":"CAPTCHPL","adresse":"643 Rue de Martigny O, Saint-Jérôme, QC J5L 1Z6","dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.033739,45.777702]}},{"type":"Feature","properties":{"cat":"lieu","type":"communautaire","nom":"C.R.C. Curé-Labelle inc.","adresse":"612 Rue de Martigny O, Saint-Jérôme, QC J5L 1Z6","dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.033288,45.778397]}}]},"commerces":{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"cat":"commerce","type":"fast_food","nom":"Chez le père","dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.030333,45.777961]}},{"type":"Feature","properties":{"cat":"commerce","type":"fast_food","nom":"Subway","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.027282,45.796511]}},{"type":"Feature","properties":{"cat":"commerce","type":"supermarket","nom":"IGA","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.027463,45.795414]}},{"type":"Feature","properties":{"cat":"commerce","type":"supermarket","nom":"Maxi","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.01693,45.793003]}},{"type":"Feature","properties":{"cat":"commerce","type":"convenience","nom":"Couche-Tard","dans_secteur":true},"geometry":{"type":"Point","coordinates":[-74.053028,45.790576]}},{"type":"Feature","properties":{"cat":"commerce","type":"convenience","nom":"Dépanneur","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.029578,45.794919]}},{"type":"Feature","properties":{"cat":"commerce","type":"convenience","nom":"Couche-Tard","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.02798,45.796416]}},{"type":"Feature","properties":{"cat":"commerce","type":"fast_food","nom":"McDonald's","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.023748,45.761214]}},{"type":"Feature","properties":{"cat":"commerce","type":"convenience","nom":"Couche-Tard","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.023736,45.760993]}},{"type":"Feature","properties":{"cat":"commerce","type":"greengrocer","nom":"Fruits et Légumes Bellefeuille","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.077479,45.786153]}},{"type":"Feature","properties":{"cat":"commerce","type":"supermarket","nom":"Marché Tradition","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.080212,45.785825]}},{"type":"Feature","properties":{"cat":"commerce","type":"convenience","nom":"Petro-Canada","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.015521,45.779948]}},{"type":"Feature","properties":{"cat":"commerce","type":"convenience","nom":"Shell","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.024648,45.760218]}},{"type":"Feature","properties":{"cat":"commerce","type":"fast_food","nom":"Aire de restauration Costco","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.018847,45.765101]}},{"type":"Feature","properties":{"cat":"commerce","type":"supermarket","nom":"Supermarché","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.011158,45.794666]}},{"type":"Feature","properties":{"cat":"commerce","type":"supermarket","nom":"Supermarché","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.01795,45.782094]}},{"type":"Feature","properties":{"cat":"commerce","type":"fast_food","nom":"Restauration rapide","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.016457,45.778563]}},{"type":"Feature","properties":{"cat":"commerce","type":"fast_food","nom":"Burger King","dans_secteur":false},"geometry":{"type":"Point","coordinates":[-74.022058,45.761113]}}]}};
+/* ===== Charte ===== */
+var RAMP=['#140C74','#0482D3','#21AEAD','#6fdbd8'];
+var CAT=['#21AEAD','#0482D3','#5b54c0','#5fd0cf','#6aa6e8','#140C74','#0b6e6c','#9aa0d0'];
+var PT={arret:CAT[0],arret_tad:CAT[7],lieu:'#FFFFFF',sain:CAT[3],autre:CAT[2],contour:'#FFFFFF'};
+function hexRgb(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function lerp(a,b,t){var pa=hexRgb(a),pb=hexRgb(b);return'rgb('+Math.round(pa[0]+(pb[0]-pa[0])*t)+','+Math.round(pa[1]+(pb[1]-pa[1])*t)+','+Math.round(pa[2]+(pb[2]-pa[2])*t)+')';}
+function rampColor(v,min,max,stops){stops=stops||RAMP;if(v==null)return null;var t=Math.max(0,Math.min(1,(v-min)/(max-min)));var s=t*(stops.length-1),i=Math.min(Math.floor(s),stops.length-2);return lerp(stops[i],stops[i+1],s-i);}
+function fmt(n,d){return n==null?'—':Number(n).toLocaleString('fr-CA',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+/* ===== Indicateurs (champ, libellé, unité, bornes, décimales, valeur Saint-Jérôme) ===== */
+var IND=[
+ {w:'pop',k:'pct_locataires',l:'Ménages locataires',u:'%',min:0,max:100,d:0,sj:50.5},
+ {w:'pop',k:'pct_65plus',l:'Personnes de 65 ans et plus',u:'%',min:10,max:30,d:0},
+ {w:'pop',approx:true,k:'revenu_median_approx',l:'Revenu médian approximatif',u:'$',min:45000,max:95000,d:0,sj:60484},
+ {w:null,q:true,k:'quintile_mat_RSS',l:'Défavorisation matérielle (quintile RSS)',u:'',min:1,max:5,d:0},
+ {w:null,q:true,k:'quintile_soc_RSS',l:'Défavorisation sociale (quintile RSS)',u:'',min:1,max:5,d:0},
+ {w:'pop',k:'pct_faible_revenu',l:'Faible revenu',u:'%',min:0,max:25,d:0},
+ {w:'pop',k:'pct_personnes_seules',l:'Personnes vivant seules',u:'%',min:10,max:50,d:0},
+ {w:'pop',k:'pct_loyer_30pct_revenu',l:'Locataires consacrant 30 % ou plus au loyer',u:'%',min:20,max:60,d:0},
+ {w:'sup',k:'temp_surface_moy_C',l:'Température de surface moyenne',u:'°C',min:25,max:32,d:1},
+ {w:'sup',k:'canopee_pct',l:'Canopée',u:'%',min:20,max:90,d:0,sj:63.6},
+ {w:'pop',k:'pct_log_parc_300m',l:'Logements à 300 m d’un parc (3-30-300)',u:'%',min:0,max:30,d:0,sj:27.6},
+ {w:'pop',k:'dist_parc_m',l:'Distance moyenne au parc',u:'m',min:300,max:900,d:0,sj:771},
+ {w:null,k:'pop2021',l:'Population 2021 (AD entière)',u:'',min:500,max:2000,d:0,sj:80213}
+];
+var cur=IND[0];
+
+/* ===== Moyennes du secteur : pondérées, jamais arithmétiques =====
+   w:'pop' : pondération par la population résidant dans la partie de l'AD comprise dans le secteur
+             (indicateurs démographiques, socio-économiques et d'accès)
+   w:'sup' : pondération par la superficie de l'AD comprise dans le secteur (surface, couvert)
+   quintiles : répartition de la population par quintile, jamais de moyenne */
+function wmean(ind){
+  if(!ind.w) return null;
+  var key=ind.w==='pop'?'pop_secteur':'sup_secteur_km2', s=0, ws=0;
+  DATA.ad.features.forEach(function(f){var p=f.properties,v=p[ind.k],w=p[key];
+    if(v!=null&&w!=null&&w>0){s+=v*w;ws+=w;}});
+  return ws>0?s/ws:null;
+}
+function popQuintile(k,qs){var s=0,t=0;DATA.ad.features.forEach(function(f){var p=f.properties;
+  if(p[k]!=null){t+=p.pop_secteur;if(qs.indexOf(p[k])>=0)s+=p.pop_secteur;}});return t>0?100*s/t:null;}
+function popSecteur(){return DATA.ad.features.reduce(function(a,f){return a+(f.properties.pop_secteur||0);},0);}
+/* ===== Carte ===== */
+var map=L.map('map',{zoomControl:false}).setView([45.78,-74.045],14);
+L.control.zoom({position:'topright'}).addTo(map);
+var SIG=' · CISSS des Laurentides';
+var BASEMAPS={
+  gouv :{lab:'Carte gouvernementale (Québec)',theme:'light',
+         url:'https://geoegl.msp.gouv.qc.ca/carto/tms/1.0.0/carte_gouv_qc_public@EPSG_3857/{z}/{x}/{-y}.png',
+         opt:{maxZoom:19,maxNativeZoom:17,attribution:'© Gouvernement du Québec'+SIG}},
+  ortho:{lab:'Orthophotos (Québec)',theme:'dark',
+         url:'https://geoegl.msp.gouv.qc.ca/carto/tms/1.0.0/orthos@EPSG_3857/{z}/{x}/{-y}.png',
+         opt:{maxZoom:20,maxNativeZoom:19,attribution:'Orthophotos © Gouvernement du Québec'+SIG}}
+};
+var baseLayer=null, baseKey='gouv', secLayer=null, adLayer=null;
+function setBasemap(k){baseKey=k;var b=BASEMAPS[k];if(baseLayer)map.removeLayer(baseLayer);
+  baseLayer=L.tileLayer(b.url,b.opt).addTo(map);baseLayer.bringToBack();
+  document.body.classList.toggle('theme-light',b.theme==='light');
+  if(secLayer)secLayer.setStyle(secStyle());if(adLayer)refresh();}
+function secStyle(){var light=document.body.classList.contains('theme-light');
+  return {fill:false,color:light?'#140C74':'#FFFFFF',weight:2.5,dashArray:'7 5',opacity:.95};}
+setBasemap('gouv');
+map.createPane('secteur');map.getPane('secteur').style.zIndex=450;map.getPane('secteur').style.pointerEvents='none';
+
+var adLayer, secLayer, selected=null, LAYERS={}, ON={arrets:true,lieux:true,commerces:true};
+function adStyle(f){
+  var v=f.properties[cur.k], c=rampColor(v,cur.min,cur.max);
+  if(c===null) return {fillColor:'#8b8fc4',fillOpacity:.12,weight:1,color:'#8b8fc4',opacity:.5,dashArray:'4 3'};
+  return {fillColor:c,fillOpacity:.62,weight:1,color:'#ffffff55',opacity:.7};
+}
+function valTxt(ind,v){return v==null?'—':(ind.u==='$'?fmt(v)+' $':fmt(v,ind.d)+(ind.u&&ind.u!=='$'?' '+ind.u:''));}
+function adEach(f,layer){
+  layer.on({
+    mouseover:function(){if(layer!==selected)layer.setStyle({weight:2,color:'#fff',opacity:1});},
+    mouseout:function(){if(layer!==selected)adLayer.resetStyle(layer);},
+    click:function(){selectAD(f,layer);}
+  });
+  bindAdTip(f,layer);
+}
+function bindAdTip(f,layer){
+  var p=f.properties,v=p[cur.k],c=rampColor(v,cur.min,cur.max)||'var(--muted)';
+  layer.unbindTooltip().bindTooltip('<div class="tt-nom">'+esc(p.nom)+'</div><div class="tt-mrc">'+fmt(p.part_dans_secteur_2021)+' % de l’AD dans le secteur · '+esc(cur.l)+'</div><div class="tt-val" style="color:'+c+'">'+valTxt(cur,v)+'</div>',{className:'muni-tooltip',sticky:true,direction:'top',offset:[0,-6]});
+}
+function ptTip(html){return {className:'muni-tooltip',direction:'top',offset:[0,-6]};}
+
+function init(){
+  adLayer=L.geoJSON(DATA.ad,{style:adStyle,onEachFeature:adEach}).addTo(map);
+  secLayer=L.geoJSON(DATA.secteur,{pane:'secteur',interactive:false,style:secStyle}).addTo(map);
+  var sb=document.getElementById('sel-base');Object.keys(BASEMAPS).forEach(function(k){sb.add(new Option(BASEMAPS[k].lab,k));});sb.value=baseKey;sb.onchange=function(){setBasemap(sb.value);};
+  LAYERS.arrets=L.geoJSON(DATA.arrets,{pointToLayer:function(f,ll){var p=f.properties,tad=p.sur_demande;
+      return L.circleMarker(ll,{radius:tad?4:4+Math.sqrt(p.dep_semaine)*.9,fillColor:tad?PT.arret_tad:PT.arret,fillOpacity:.9,weight:1,color:'#070620',opacity:.9});},
+    onEachFeature:function(f,l){var p=f.properties;l.bindTooltip('<div class="tt-nom">'+esc(p.nom)+'</div><div class="tt-mrc">'+esc(p.service)+' · ligne'+(p.lignes.length>1?'s ':' ')+esc(p.lignes.join(', '))+'</div><div class="tt-mrc" style="margin-top:4px">'+(p.sur_demande?'Transport à la demande (aucun départ fixe)':'Départs/jour : <span class="mono">'+p.dep_semaine+'</span> semaine · <span class="mono">'+p.dep_samedi+'</span> sam. · <span class="mono">'+p.dep_dimanche+'</span> dim.')+'</div>',ptTip());}}).addTo(map);
+  var TYPE_LIEU={jeunesse:'École ou service de garde',communautaire:'Organisme communautaire',refuges:'Lieu refuge (chaleur)'};
+  LAYERS.lieux=L.geoJSON(DATA.lieux,{pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:7,fillColor:PT.lieu,fillOpacity:.95,weight:3,color:CAT[1],opacity:1});},
+    onEachFeature:function(f,l){var p=f.properties;l.bindTooltip('<div class="tt-nom">'+esc(p.nom)+'</div><div class="tt-mrc">'+esc(TYPE_LIEU[p.type]||p.type)+(p.dans_secteur?' · dans le secteur':' · à proximité')+'</div><div class="tt-mrc">'+esc(p.adresse)+'</div>',ptTip());}}).addTo(map);
+  var TYPE_COM={supermarket:'Supermarché',greengrocer:'Fruits et légumes',convenience:'Dépanneur',fast_food:'Restauration rapide'};
+  LAYERS.commerces=L.geoJSON(DATA.commerces,{pointToLayer:function(f,ll){var s=/supermarket|greengrocer/.test(f.properties.type);
+      return L.marker(ll,{icon:L.divIcon({className:'',iconSize:[14,14],html:'<div style="width:12px;height:12px;transform:rotate(45deg);background:'+(s?PT.sain:PT.autre)+';border:1.5px solid #070620"></div>'})});},
+    onEachFeature:function(f,l){var p=f.properties;l.bindTooltip('<div class="tt-nom">'+esc(p.nom)+'</div><div class="tt-mrc">'+esc(TYPE_COM[p.type]||p.type)+(p.dans_secteur?' · dans le secteur':' · hors secteur')+'</div>',ptTip());}}).addTo(map);
+  fit();
+  var s=document.getElementById('sel-ind');
+  IND.forEach(function(x,i){s.add(new Option(x.l,i));});
+  s.onchange=function(){cur=IND[+s.value];refresh();};
+  buildLegend(); vueSecteur();
+}
+function fit(){var w=window.innerWidth>800&&panelOpen;map.fitBounds(secLayer.getBounds(),{paddingTopLeft:[w?30:20,30],paddingBottomRight:[30,window.innerWidth>800?30:window.innerHeight*.45]});}
+function refresh(){adLayer.setStyle(adStyle);adLayer.eachLayer(function(l){bindAdTip(l.feature,l);});
+  if(selected){selected.setStyle({weight:2.5,color:'#fff',opacity:1,fillOpacity:.85});selectAD(selected.feature,selected);}
+  buildLegend();}
+function toggleLayer(k){ON[k]=!ON[k];if(ON[k])LAYERS[k].addTo(map);else map.removeLayer(LAYERS[k]);
+  document.getElementById('tg-'+k).classList.toggle('on',ON[k]);}
+
+/* ===== Panneau : vue secteur ===== */
+function count(fc,fn){return fc.features.filter(fn).length;}
+function vueSecteur(){
+  if(selected){adLayer.resetStyle(selected);selected=null;}
+  document.getElementById('vue-ad').style.display='none';
+  var el=document.getElementById('vue-secteur');el.style.display='block';
+  var nReg=count(DATA.arrets,function(f){return f.properties.dans_secteur&&!f.properties.sur_demande;});
+  var nTad=count(DATA.arrets,function(f){return f.properties.dans_secteur&&f.properties.sur_demande;});
+  var nLieux=count(DATA.lieux,function(f){return f.properties.dans_secteur;});
+  var nEpic=count(DATA.commerces,function(f){return f.properties.dans_secteur&&/supermarket|greengrocer/.test(f.properties.type);});
+  var P=DATA.secteur.features[0].properties;
+  el.innerHTML='<div class="eyebrow">Secteur d’intervention</div>'+
+   '<div class="scopename">Secteur Ouest</div><div class="scopesub">Saint-Jérôme · MRC de La Rivière-du-Nord</div>'+
+   '<div class="hero"><div class="lab">Population estimée (2021)</div><div class="big mono">≈ '+fmt(Math.round(popSecteur()/50)*50)+'</div>'+
+   '<div class="sub">Sur <span class="mono">'+fmt(P.superficie_km2,2)+'</span> km², dans '+DATA.ad.features.length+' aires de diffusion. Estimation au prorata de la superficie.</div></div>'+
+   '<div class="kpis">'+
+   kpi(nReg,'arrêts avec départs fixes (Roland-Godard)')+kpi(nTad,'arrêts sur demande seulement (circuit 312)')+
+   kpi(nLieux,'lieux sensibles dans le périmètre')+kpi(nEpic,'épicerie ou supermarché dans le périmètre')+'</div>'+
+   '<div class="eyebrow">Moyennes pondérées du secteur</div>'+tableSecteur()+
+   '<div class="eyebrow">Constats</div><ul class="notes">'+
+   '<li>L’est (AD 24750040) : 91 % de locataires, défavorisation sociale au quintile 5, surface la plus chaude (31,8 °C) et canopée de 32 %.</li>'+
+   '<li>L’ouest et le centre-sud : surtout propriétaires, défavorisation matérielle au quintile 4, très boisés mais 2 à 10 % des logements à 300 m d’un parc.</li>'+
+   '<li>L’intérieur du secteur n’a que le transport à la demande ; les lignes régulières passent sur Roland-Godard.</li>'+
+   '<li>L’école secondaire du Flambeau et un CPE sont dans le périmètre ; les épiceries les plus proches sont à Bellefeuille.</li></ul>'+
+   '<div class="src">Cliquez sur une aire de diffusion pour afficher son profil. Choisissez l’indicateur dans le menu en haut.<br>Sources : applis de la DSP Laurentides (recensement 2021, ISQ, exo, OpenStreetMap) · Mise à jour 2026-12-05</div>';
+}
+function tableSecteur(){
+  var rows=IND.filter(function(x){return x.w;}).map(function(x){return '<tr'+(x===cur?' class="cur"':'')+'><td>'+esc(x.l)+(x.approx?' *':'')+'</td><td class="v mono">'+valTxt(x,wmean(x))+'</td><td class="c mono">'+(x.sj!=null?valTxt(x,x.sj):'')+'</td><td class="c">'+(x.w==='pop'?'pop.':'sup.')+'</td></tr>';}).join('');
+  rows+='<tr><td>Population en quintiles 4-5 de défavorisation matérielle</td><td class="v mono">'+fmt(popQuintile('quintile_mat_RSS',[4,5]))+' %</td><td></td><td class="c">pop.</td></tr>';
+  rows+='<tr><td>Population en quintiles 4-5 de défavorisation sociale</td><td class="v mono">'+fmt(popQuintile('quintile_soc_RSS',[4,5]))+' %</td><td></td><td class="c">pop.</td></tr>';
+  return '<table class="ind"><tr><th>Indicateur</th><th>Secteur</th><th>Saint-Jérôme</th><th>Poids</th></tr>'+rows+'</table>'+
+   '<div class="src" style="margin-top:8px;border:0;padding:0">Pondération : « pop. » = population résidant dans la partie de chaque AD comprise dans le secteur ; « sup. » = superficie de cette partie. * Moyenne pondérée de revenus médians : ordre de grandeur seulement.</div>';
+}
+function kpi(v,l){return '<div class="kpi"><div class="v mono">'+fmt(v)+'</div><div class="l">'+l+'</div></div>';}
+
+/* ===== Panneau : vue AD ===== */
+function selectAD(f,layer){
+  if(selected&&selected!==layer) adLayer.resetStyle(selected);
+  selected=layer; layer.setStyle({weight:2.5,color:'#fff',opacity:1,fillOpacity:.85});
+  var p=f.properties, v=p[cur.k];
+  document.getElementById('vue-secteur').style.display='none';
+  var el=document.getElementById('vue-ad'); el.style.display='block';
+  var rows=IND.map(function(x){return '<tr'+(x===cur?' class="cur"':'')+'><td>'+esc(x.l)+'</td><td class="v mono">'+valTxt(x,p[x.k])+'</td><td class="c mono">'+(x.w?valTxt(x,wmean(x)):'')+'</td><td class="c mono">'+(x.sj!=null?valTxt(x,x.sj):'')+'</td></tr>';}).join('');
+  el.innerHTML='<button class="btn back" onclick="vueSecteur()">← Vue du secteur</button>'+
+   '<div class="eyebrow">Aire de diffusion</div><div class="scopename">'+esc(p.nom)+'</div>'+
+   '<div class="scopesub"><span>'+fmt(p.part_dans_secteur_2021)+' % de sa superficie dans le secteur</span><span class="badge">'+esc(p.vuln_chaleur_atlas||'')+'</span></div>'+
+   '<div class="hero"><div class="lab">'+esc(cur.l)+'</div><div class="big mono" style="color:'+(rampColor(v,cur.min,cur.max)||'var(--muted)')+'">'+(v==null?'—':(cur.u==='$'?fmt(v):fmt(v,cur.d)))+'<small>'+(cur.u==='$'?' $':esc(cur.u))+'</small></div>'+
+   '<div class="sub">'+(cur.w?'Secteur (moyenne pondérée) : <span class="mono">'+valTxt(cur,wmean(cur))+'</span>':'Valeur pour l’AD entière')+(cur.sj!=null?' · Saint-Jérôme : <span class="mono">'+valTxt(cur,cur.sj)+'</span>':'')+'</div></div>'+
+   '<table class="ind"><tr><th>Indicateur</th><th>AD</th><th>Secteur</th><th>Saint-Jérôme</th></tr>'+rows+'</table>'+
+   '<div class="src">Les valeurs couvrent toute l’AD, y compris la partie hors du secteur. Sources : Diagnostic habitation, Vulnérabilité climatique, Atlas de la vulnérabilité aux CC, 3-30-300, Plein air de proximité · Mise à jour 2026-12-05</div>';
+}
+
+/* ===== Légende ===== */
+function buildLegend(){
+  var h='<div class="legend-title">'+esc(cur.l)+'</div><div class="legend-scale">'+RAMP.map(function(c){return '<div style="background:'+c+'"></div>';}).join('')+'</div>'+
+   '<div class="legend-labels"><span class="mono">'+valTxt(cur,cur.min)+'</span><span class="mono">'+valTxt(cur,cur.max)+'</span></div>'+
+   '<div class="legend-item"><div class="legend-sw" style="border:2px dashed '+(document.body.classList.contains('theme-light')?'#140C74':'#FFFFFF')+';background:transparent"></div><span>Périmètre du secteur Ouest</span></div>'+
+   '<div class="legend-sep"></div>'+
+   '<div class="legend-item"><div class="legend-dot" style="background:'+PT.arret+'"></div><span>Arrêt, départs fixes (taille ∝ départs)</span></div>'+
+   '<div class="legend-item"><div class="legend-dot" style="background:'+PT.arret_tad+'"></div><span>Arrêt sur demande</span></div>'+
+   '<div class="legend-item"><div class="legend-dot" style="background:'+PT.lieu+';border:3px solid '+CAT[1]+'"></div><span>Lieu sensible</span></div>'+
+   '<div class="legend-item"><div style="width:11px;height:11px;transform:rotate(45deg);background:'+PT.sain+'"></div><span>Épicerie, fruits et légumes</span></div>'+
+   '<div class="legend-item"><div style="width:11px;height:11px;transform:rotate(45deg);background:'+PT.autre+'"></div><span>Dépanneur, restauration rapide</span></div>';
+  document.getElementById('legend').innerHTML=h;
+}
+
+/* ===== Contrôles UI ===== */
+var fs=1; function setFont(d){fs=Math.max(.85,Math.min(1.3,fs+d*.08));document.documentElement.style.setProperty('--fs',fs+'rem');}
+function toggleMethodo(){document.getElementById('methodo-content').classList.toggle('show');}
+var panelOpen=true;
+function togglePanel(){panelOpen=!panelOpen;
+  document.querySelector('.main').classList.toggle('collapsed',!panelOpen);
+  var t=document.getElementById('panel-toggle');t.textContent=panelOpen?'◀':'▶';
+  setTimeout(function(){map.invalidateSize();},320);}
+function exportGeoJSON(){
+  var feats=[].concat(DATA.secteur.features.map(function(f){return {type:'Feature',properties:Object.assign({couche:'secteur'},f.properties),geometry:f.geometry};}),
+    ['ad','arrets','lieux','commerces'].reduce(function(a,k){return a.concat(DATA[k].features.map(function(f){return {type:'Feature',properties:Object.assign({couche:k},f.properties),geometry:f.geometry};}));},[]));
+  var out={type:'FeatureCollection',metadata:{titre:'Secteur Ouest de Saint-Jérôme — Portrait EIS',source:'CISSS des Laurentides — DSP',date:'2026-12-05'},features:feats};
+  var blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='secteur_ouest_portrait_eis.geojson';a.click();
+}
+init();
+</script>
+</body>
+</html>
