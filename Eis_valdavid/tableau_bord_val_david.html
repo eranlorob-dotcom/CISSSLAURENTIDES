@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portrait territorial de Val-David : tableau de bord</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: none;
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: none;
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: none;
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: none;
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+
+:root{
+  --navy:#140C74; --teal:#21AEAD; --blue:#0482D3; --white:#FFFFFF;
+  --teal-d:#178f8e; --teal-l:#5fd0cf; --blue-d:#0366a6; --blue-l:#6aa6e8; --indigo:#5b54c0;
+  --bg:#070620; --bg2:#0b0930; --panel:#11103e; --panel2:#181a52;
+  --line:#2a2870; --line2:#1d1b50;
+  --ink:#eef0fb; --ink2:#c4c8ea; --muted:#8b8fc4;
+  --accent:var(--teal); --accent2:var(--blue);
+  --warn:#f2c14e;
+  --fsk:1;
+}
+*{box-sizing:border-box}
+html{font-size:calc(16px*var(--fsk))}
+html,body{height:100%;margin:0}
+body{font-family:'Source Sans 3',system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;
+  display:grid;grid-template-columns:12.5rem 1fr 22rem;grid-template-rows:auto auto 1fr 14.5rem;
+  grid-template-areas:"head head head" "note note note" "kpi map side" "kpi charts lg"}
+body.panel-off{grid-template-columns:12.5rem 1fr 0}
+body.panel-off #side,body.panel-off #lg{display:none}
+.num{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+
+header{grid-area:head;display:flex;align-items:center;gap:.9rem;padding:.6rem 1rem;
+  background:linear-gradient(90deg,var(--navy),var(--bg2));border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;min-width:0}
+.brand h1{margin:0;font-size:1.2rem;font-weight:700;line-height:1.15;text-wrap:balance}
+.brand h1 span{color:var(--teal-l);font-weight:400}
+.brand small{color:var(--ink2);font-size:.8rem}
+.badge{font-size:.7rem;font-weight:700;letter-spacing:.08em;padding:.2rem .5rem;border-radius:99px;
+  border:1px solid var(--teal-l);color:var(--teal-l);white-space:nowrap}
+.tools{margin-left:auto;display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}
+.tools button{min-height:2.1rem;min-width:2.1rem;padding:0 .6rem;border-radius:.4rem;
+  background:var(--panel);border:1px solid var(--line);font-size:.85rem;font-weight:600}
+.tools button:hover{border-color:var(--teal)}
+#note{grid-area:note;padding:.35rem 1rem;font-size:.82rem;background:var(--panel2);color:var(--ink2);border-bottom:1px solid var(--line)}
+#note b{color:var(--warn)}
+#note button{background:none;border:0;padding:0;color:var(--teal-l);text-decoration:underline;font-size:inherit}
+
+#kpis{grid-area:kpi;display:grid;grid-template-rows:repeat(5,1fr);gap:.5rem;padding:.5rem;background:var(--bg);border-right:1px solid var(--line);min-height:0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:.35rem;min-height:0}
+.tile b{font-size:1.9rem;font-weight:500;line-height:1.05;color:var(--white)}
+.tile b small{font-size:.9rem;color:var(--teal-l);font-weight:400}
+.tile span{font-size:.78rem;color:var(--ink2);line-height:1.2;margin-top:.25rem;text-wrap:balance}
+.tile.hl{border-color:var(--teal)}
+.tile.hl b{color:var(--teal-l)}
+
+.mapwrap{grid-area:map;position:relative;min-height:0}
+#map{position:absolute;inset:0;background:var(--bg2)}
+.leaflet-container{background:var(--bg2);font-family:inherit}
+.leaflet-control-attribution{background:var(--panel)!important;color:var(--muted)!important;font-size:.68rem}
+.leaflet-control-attribution a{color:var(--teal-l)!important}
+.leaflet-bar a{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.ctl{position:absolute;z-index:500;background:var(--panel);border:1px solid var(--line);border-radius:.4rem}
+.base{right:.7rem;top:.7rem;display:flex;overflow:hidden}
+.base button{background:none;border:0;padding:0 .65rem;min-height:2.1rem;font-size:.78rem;font-weight:600;color:var(--ink2)}
+.base button[aria-pressed="true"]{background:var(--teal);color:var(--bg)}
+.layers{right:.7rem;top:3.4rem;padding:.45rem .6rem;font-size:.78rem;display:flex;flex-direction:column;gap:.15rem;max-width:15rem}
+.layers b{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.15rem}
+.layers label{display:flex;align-items:center;gap:.4rem;min-height:1.7rem;cursor:pointer;color:var(--ink2)}
+.layers input{accent-color:var(--teal);width:1rem;height:1rem}
+.munonly{left:50%;bottom:1.6rem;transform:translateX(-50%);padding:.5rem .8rem;font-size:.84rem;color:var(--ink);max-width:28rem;text-align:center;display:none}
+.lbl{background:none;border:0;box-shadow:none;color:var(--white);font-weight:700;font-size:.85rem;
+  text-shadow:0 0 3px #000,0 0 3px #000,0 0 6px #000;font-family:'JetBrains Mono',monospace}
+.lbl:before{display:none}
+
+#side{grid-area:side;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.sec{padding:.8rem 1rem;border-bottom:1px solid var(--line2)}
+.sec h2{margin:0 0 .55rem;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:.3rem;margin-bottom:.6rem}
+.tabs button{min-height:2.2rem;border-radius:.4rem;background:var(--bg2);border:1px solid var(--line);
+  font-size:.8rem;font-weight:600;color:var(--ink2);line-height:1.1;padding:.2rem .3rem}
+.tabs button[aria-selected="true"]{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+.inds{display:flex;flex-direction:column;gap:.2rem}
+.ind{text-align:left;padding:.4rem .6rem;border-radius:.4rem;background:transparent;border:1px solid transparent;
+  min-height:2.2rem;display:flex;flex-direction:column}
+.ind:hover{background:var(--panel2)}
+.ind[aria-pressed="true"]{background:var(--panel2);border-color:var(--teal)}
+.ind b{font-size:.9rem;font-weight:600}
+.ind small{font-size:.74rem;color:var(--muted)}
+.ind .tag{display:inline-block;font-size:.64rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--blue-l);border:1px solid var(--blue-d);border-radius:99px;padding:0 .35rem;margin-left:.3rem;vertical-align:middle}
+.gap{padding:.35rem .6rem;border:1px dashed var(--line);border-radius:.4rem;color:var(--muted);font-size:.8rem;margin-top:.2rem}
+.gap b{color:var(--ink2);font-weight:600}
+.gap i{color:var(--warn);font-style:normal;font-weight:700;font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;margin-right:.3rem}
+
+.prof h3{margin:0;font-size:1rem;font-weight:700}
+.prof p{margin:.15rem 0 .6rem;font-size:.78rem;color:var(--muted)}
+.row{margin-bottom:.5rem}
+.row .top{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem}
+.row .top b{font-weight:500;color:var(--teal-l);white-space:nowrap}
+.row .sub{font-size:.7rem;color:var(--muted)}
+.chip{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;vertical-align:-.1rem;margin-right:.3rem;border:1px solid rgba(0,0,0,.3)}
+.hint{font-size:.72rem;color:var(--muted)}
+.reset{margin-top:.3rem;background:none;border:1px solid var(--line);border-radius:.4rem;padding:.3rem .6rem;font-size:.8rem;min-height:2rem}
+
+#charts{grid-area:charts;display:grid;grid-template-columns:1.25fr 1fr;gap:.5rem;padding:.5rem;background:var(--bg);border-top:1px solid var(--line);min-height:0}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:.5rem;padding:.5rem .75rem;display:flex;flex-direction:column;min-height:0;min-width:0}
+.chart h2{margin:0;font-size:.84rem;font-weight:600}
+.chart p{margin:.05rem 0 .3rem;font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb{flex:1;position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:.4rem;align-items:end;min-height:0}
+.vb button{background:none;border:0;padding:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;min-width:0;position:relative;z-index:1}
+.vb .n{font-size:.72rem;text-align:center;color:var(--ink);white-space:nowrap}
+.vb .bar{border-radius:3px 3px 0 0;min-height:2px;border:1px solid var(--line)}
+.vb .x{font-size:.7rem;color:var(--ink2);text-align:center;padding-top:.15rem}
+.vb button[aria-pressed="true"] .bar{outline:2px solid var(--white);outline-offset:1px}
+.vb button[aria-pressed="true"] .x{color:var(--white);font-weight:700}
+.vb .ref{position:absolute;left:0;right:0;border-top:1.5px dashed var(--warn);z-index:2;pointer-events:none}
+.vb .ref span{position:absolute;left:0;top:-1.05rem;font-size:.66rem;color:var(--warn);background:var(--panel);padding:0 .2rem}
+.vb.cat{align-items:center}
+.vb.cat .bar{height:2.4rem;border-radius:4px}
+.hb{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;min-height:0}
+.hb .r{display:grid;grid-template-columns:8.5rem 1fr auto;gap:.5rem;align-items:center;font-size:.8rem;color:var(--ink2)}
+.hb .r i{display:block;height:.85rem;border-radius:0 3px 3px 0;background:var(--line)}
+.hb .r.me{color:var(--ink);font-weight:600}
+.hb .r.me i{background:var(--teal)}
+.hb .r b{text-align:right;font-weight:500;color:var(--ink);white-space:nowrap;min-width:4.5rem}
+.hb .r.nd{color:var(--muted)}
+.hb .r.nd b{color:var(--muted);font-weight:400;font-family:inherit;font-size:.74rem}
+.hb .na{font-size:.84rem;color:var(--muted);align-self:center;text-align:center;max-width:24rem;margin:auto}
+
+#lg{grid-area:lg;background:var(--panel);border-left:1px solid var(--line);border-top:1px solid var(--line);overflow-y:auto;min-height:0}
+#lg .sec{border-bottom:0}
+.legend .ttl{font-size:.9rem;font-weight:600;margin-bottom:.1rem}
+.legend .sub{font-size:.74rem;color:var(--muted);margin-bottom:.45rem}
+.grad{height:.8rem;border-radius:2px;border:1px solid var(--line)}
+.gradl{display:flex;justify-content:space-between;font-size:.7rem;color:var(--ink2);margin-top:.2rem}
+.cats{display:flex;flex-direction:column;gap:.2rem;font-size:.76rem;color:var(--ink2)}
+.lgx{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin-top:.5rem;font-size:.74rem;color:var(--ink2)}
+.lgx span{display:inline-flex;align-items:center;gap:.35rem}
+.k-mun{width:1.1rem;height:0;border-top:2px solid var(--white);display:inline-block}
+.k-sel{width:.9rem;height:.8rem;border:2px solid var(--warn);display:inline-block}
+
+#tip{position:fixed;z-index:2000;pointer-events:none;display:none;background:var(--panel);border:1px solid var(--teal);
+  border-radius:.4rem;padding:.4rem .55rem;font-size:.8rem;max-width:16rem;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#tip b{display:block;font-size:1rem;font-weight:500;color:var(--teal-l)}
+#tip small{color:var(--muted)}
+
+#pop{position:fixed;inset:0;z-index:3000;display:none;align-items:center;justify-content:center;background:rgba(7,6,32,.75);padding:1rem}
+#pop.on{display:flex}
+#pop .box{background:var(--panel);border:1px solid var(--line);border-radius:.6rem;max-width:58rem;width:100%;max-height:90vh;overflow:auto;padding:1.2rem 1.4rem}
+#pop h2{margin:0 0 .6rem;font-size:1.15rem}
+#pop h3{margin:1.1rem 0 .3rem;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-l)}
+#pop p,#pop li{font-size:.88rem;line-height:1.45;color:var(--ink2)}
+#pop ul{margin:.2rem 0;padding-left:1.1rem}
+#pop table{width:100%;border-collapse:collapse;font-size:.8rem}
+#pop th,#pop td{text-align:left;padding:.3rem .4rem;border-bottom:1px solid var(--line2);vertical-align:top;color:var(--ink2)}
+#pop th{color:var(--ink);font-weight:600}
+#pop td.t{color:var(--muted);white-space:nowrap}
+#pop .src{margin-top:1rem;font-size:.76rem;color:var(--muted)}
+#pop .x{float:right;background:var(--panel2);border:1px solid var(--line);border-radius:.4rem;min-width:2.1rem;min-height:2.1rem}
+#toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);z-index:4000;background:var(--teal);color:var(--bg);
+  font-weight:600;font-size:.85rem;padding:.5rem .9rem;border-radius:.4rem;display:none}
+
+@media (max-width:1100px){
+  body{grid-template-columns:10rem 1fr 19rem}
+  body.panel-off{grid-template-columns:10rem 1fr 0}
+  .tile b{font-size:1.5rem}
+  .hb .r{grid-template-columns:6.5rem 1fr auto}
+}
+@media (max-width:800px){
+  body{display:block;overflow:auto;height:auto}
+  header{flex-wrap:wrap}
+  #kpis{grid-template-rows:none;grid-template-columns:1fr 1fr;border-right:0}
+  .tile{padding:.7rem .4rem}.tile b{font-size:1.6rem}
+  .mapwrap{height:60vh}
+  .layers{display:none}
+  #charts{grid-template-columns:1fr}.chart{height:14rem}
+  #side,#lg{border-left:0;border-top:1px solid var(--line)}
+  .brand small{display:none}.tools button.opt{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Portrait territorial de Val-David <span>· tableau de bord</span></h1>
+    <small>Santé Québec Laurentides · Direction de santé publique</small>
+  </div>
+  <span class="badge">VERSION DE TRAVAIL</span>
+  <div class="tools">
+    <button id="bPanel" title="Afficher ou masquer les panneaux" aria-label="Afficher ou masquer les panneaux">☰</button>
+    <button id="bMinus" class="opt" title="Réduire le texte" aria-label="Réduire le texte">A−</button>
+    <button id="bPlus" class="opt" title="Agrandir le texte" aria-label="Agrandir le texte">A+</button>
+    <button id="bMeth" title="Méthodologie et sources">Méthodo</button>
+    <button id="bExp" title="Exporter les secteurs et leurs indicateurs">Export</button>
+  </div>
+</header>
+<div id="note"><b>Version de travail.</b> Données réelles tirées des outils C.A.R.T.O.S. et du recensement de 2021. Certains indicateurs demandés restent à compléter : ils sont signalés en pointillé dans la liste. <button id="bMeth2">Voir les sources</button></div>
+
+<section id="kpis" aria-label="Chiffres clés de Val-David"></section>
+
+<div class="mapwrap">
+  <div id="map"></div>
+  <div class="ctl base" role="group" aria-label="Fond de carte">
+    <button data-b="carte" aria-pressed="true">Carte</button>
+    <button data-b="ortho" aria-pressed="false">Imagerie</button>
+    <button data-b="none" aria-pressed="false">Sans fond</button>
+  </div>
+  <div class="ctl layers" id="layers"><b>Couches</b></div>
+  <div class="ctl munonly" id="munonly"></div>
+</div>
+
+<aside id="side">
+  <div class="sec">
+    <h2>Choisir un indicateur</h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="inds" id="inds"></div>
+  </div>
+  <div class="sec prof">
+    <h2>Profil</h2>
+    <h3 id="pT"></h3>
+    <p id="pS"></p>
+    <div id="pRows"></div>
+    <button class="reset" id="bReset" hidden>Revenir à l'ensemble de Val-David</button>
+  </div>
+</aside>
+
+<section id="charts">
+  <div class="chart"><h2 id="c1T">Valeur par secteur</h2><p id="c1S">Cliquer une barre pour sélectionner le secteur.</p><div class="vb" id="c1"></div></div>
+  <div class="chart"><h2>Comparaison territoriale</h2><p id="c2S"></p><div class="hb" id="c2"></div></div>
+</section>
+
+<aside id="lg">
+  <div class="sec legend">
+    <h2>Légende</h2>
+    <div class="ttl" id="lgT"></div>
+    <div class="sub" id="lgS"></div>
+    <div id="lgB"></div>
+    <div class="lgx">
+      <span><i class="k-mun"></i>Limite municipale</span>
+      <span><i class="k-sel"></i>Secteur sélectionné</span>
+    </div>
+  </div>
+</aside>
+
+<div id="tip"></div>
+<div id="toast"></div>
+<div id="pop" role="dialog" aria-modal="true" aria-labelledby="popT">
+  <div class="box">
+    <button class="x" id="bClose" aria-label="Fermer">✕</button>
+    <h2 id="popT">Méthodologie et sources</h2>
+    <p>Version de travail produite à partir des jeux de données déjà intégrés aux outils C.A.R.T.O.S. de la Direction de santé publique et du recensement de 2021. Les indicateurs demandés par la Municipalité qui ne sont pas encore couverts sont listés à la fin.</p>
+    <h3>Unité spatiale</h3>
+    <p>Les 8 aires de diffusion (AD) du recensement de 2021 qui couvrent Val-David servent de secteurs. Les secteurs sont numérotés de 1 à 8 dans l'ordre de leur code. Certains indicateurs n'existent qu'à l'échelle municipale : ils sont marqués « municipal » et n'apparaissent pas sur la carte.</p>
+    <h3>Comparaisons</h3>
+    <p>Val-David est comparée à la MRC des Laurentides et à la région des Laurentides (RSS 15). Pour les indicateurs calculés par AD, les valeurs de Val-David, de la MRC et de la région sont des moyennes pondérées par la population. La comparaison avec l'ensemble du Québec reste à ajouter.</p>
+    <h3>Défavorisation</h3>
+    <p>Indice de défavorisation matérielle et sociale 2021 de l'INSPQ, quintiles régionaux (RSS des Laurentides). Les couleurs reprennent la palette officielle du fichier cartographique de l'INSPQ. Le regroupement des 25 combinaisons en catégories (favorisé, moyen, défavorisé matériellement, socialement, ou les deux) suit la logique usuelle des cartes de l'INSPQ; il reste à valider.</p>
+    <h3>Indicateurs</h3>
+    <table id="srcTable"><tr><th>Indicateur</th><th>Échelle</th><th>Source et année</th></tr></table>
+    <h3>Indicateurs demandés à compléter</h3>
+    <table id="gapTable"><tr><th>Indicateur demandé</th><th>Piste de source</th></tr></table>
+    <h3>Mises en garde</h3>
+    <ul>
+      <li>Les données du recensement sont arrondies au multiple de 5 le plus proche; les pourcentages des petits secteurs sont donc approximatifs.</li>
+      <li>Les chalets et maisons de villégiature (codes CUBF 11xx du rôle) ne captent qu'une partie des résidences secondaires : bien des résidences secondaires sont inscrites comme maisons unifamiliales.</li>
+      <li>Collisions : comptes bruts de 2011 à 2022; les valeurs inférieures à 5 sont masquées. Le taux de la MRC exclut les municipalités masquées et est donc légèrement sous-estimé.</li>
+      <li>Îlots de chaleur : température de surface (et non de l'air), mesurée par satellite (Landsat 8/9, composite estival) et comparée à la moyenne du bâti des périmètres d'urbanisation des Laurentides (environ 29,5 °C). Un logement est compté en îlot si l'écart sous son immeuble atteint +3 °C. Cette référence régionale fait ressortir peu d'îlots dans un milieu boisé comme Val-David.</li>
+      <li>Pannes : événements reconstitués à partir d'instantanés des données ouvertes d'Hydro-Québec depuis mai 2026. Chaque panne est localisée par un seul point et rattachée au secteur où il tombe; une grosse panne touche souvent plusieurs secteurs. C'est pourquoi la durée cumulée (clients-heures) reste à l'échelle municipale. Les clients d'Hydro-Québec ne correspondent pas exactement aux ménages.</li>
+      <li>Les projections de ménages par secteur répartissent la projection municipale de l'ISQ; elles sont indicatives.</li>
+    </ul>
+    <div class="src">Sources : Statistique Canada, recensement de 2021 · INSPQ, indice de défavorisation 2021 · MAMH, rôle d'évaluation foncière 2026 · ISQ, projections de ménages · MTMD, rapports d'accident 2011-2022 · Hydro-Québec, données ouvertes sur les pannes · USGS, Landsat 8/9 · OpenStreetMap · Outils C.A.R.T.O.S., Santé Québec Laurentides, Direction de santé publique · Mise à jour 2026-12-11</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+var DATA={"units":[{"id":"24780139","n":1,"g":{"type":"Polygon","coordinates":[[[-74.15064,46.0437],[-74.1681,46.05535],[-74.15931,46.06125],[-74.16212,46.06306],[-74.17973,46.07344],[-74.18543,46.07722],[-74.19843,46.08621],[-74.21259,46.07728],[-74.21306,46.07698],[-74.20106,46.0688],[-74.20212,46.06807],[-74.21799,46.05586],[-74.22066,46.05395],[-74.22084,46.05208],[-74.21916,46.05217],[-74.21675,46.05127],[-74.21172,46.05193],[-74.20761,46.05154],[-74.20499,46.05256],[-74.20193,46.05315],[-74.20038,46.05378],[-74.19742,46.04988],[-74.19608,46.05],[-74.19466,46.0512],[-74.19338,46.05063],[-74.19486,46.04936],[-74.19575,46.0475],[-74.20064,46.04399],[-74.20195,46.04134],[-74.20223,46.03707],[-74.20367,46.03265],[-74.20323,46.03164],[-74.20407,46.02953],[-74.19989,46.0278],[-74.19579,46.02721],[-74.19758,46.02561],[-74.19373,46.02303],[-74.1943,46.02284],[-74.19236,46.02147],[-74.18252,46.02781],[-74.17878,46.02535],[-74.16103,46.03812],[-74.15889,46.03952],[-74.15064,46.0437]]]},"v":{"pop":1100,"dens":60,"a65":24,"a75":9.1,"chalet":5.8,"croiss":13.8,"proj":19.4,"loc":14,"eff30":15,"bes":4,"rev":64500,"mfr":12,"seuls":18.5,"mono":22.7,"dipl":9,"dmat":2,"dsoc":3,"dcomb":null,"dest":4,"parc":902.0,"c300":31.5,"can":91.3,"ilot":0.0,"panf":15.2},"men":525,"qmn":2,"qsn":3,"npan":8},{"id":"24780140","n":2,"g":{"type":"Polygon","coordinates":[[[-74.20367,46.03265],[-74.20223,46.03707],[-74.20195,46.04134],[-74.20064,46.04399],[-74.19575,46.0475],[-74.19486,46.04936],[-74.19338,46.05063],[-74.19466,46.0512],[-74.19608,46.05],[-74.19742,46.04988],[-74.20038,46.05378],[-74.20193,46.05315],[-74.20499,46.05256],[-74.20761,46.05154],[-74.21172,46.05193],[-74.21675,46.05127],[-74.21916,46.05217],[-74.22084,46.05208],[-74.22066,46.05395],[-74.22454,46.05644],[-74.24525,46.04482],[-74.23894,46.0443],[-74.2364,46.04324],[-74.23243,46.04261],[-74.22478,46.04177],[-74.21664,46.03837],[-74.21174,46.0352],[-74.21082,46.03355],[-74.20915,46.03176],[-74.20654,46.03257],[-74.20367,46.03265]]]},"v":{"pop":735,"dens":153,"a65":22,"a75":6.8,"chalet":1.6,"croiss":18.4,"proj":19.2,"loc":32,"eff30":22,"bes":6,"rev":58400,"mfr":13,"seuls":20,"mono":37.5,"dipl":7,"dmat":2,"dsoc":4,"dcomb":null,"dest":8,"parc":825.0,"c300":11.1,"can":90.8,"ilot":0.0,"panf":11.0},"men":365,"qmn":2,"qsn":4,"npan":4},{"id":"24780141","n":3,"g":{"type":"Polygon","coordinates":[[[-74.1943,46.02284],[-74.19373,46.02303],[-74.19758,46.02561],[-74.19579,46.02721],[-74.19989,46.0278],[-74.20407,46.02953],[-74.20323,46.03164],[-74.20367,46.03265],[-74.20654,46.03257],[-74.20915,46.03176],[-74.21108,46.03035],[-74.20944,46.0295],[-74.20926,46.0284],[-74.21123,46.02722],[-74.20907,46.02401],[-74.20731,46.02282],[-74.20424,46.02458],[-74.20139,46.02244],[-74.19888,46.02224],[-74.19706,46.02094],[-74.19578,46.02091],[-74.1943,46.02284]]]},"v":{"pop":715,"dens":957,"a65":32,"a75":11.9,"chalet":0.0,"croiss":13.6,"proj":26.8,"loc":38,"eff30":20,"bes":6,"rev":53600,"mfr":14,"seuls":23.6,"mono":38.5,"dipl":8,"dmat":3,"dsoc":5,"dcomb":null,"dest":9,"parc":183.0,"c300":79.7,"can":63.8,"ilot":0.0,"panf":0.0},"men":340,"qmn":2,"qsn":4,"npan":0},{"id":"24780142","n":4,"g":{"type":"Polygon","coordinates":[[[-74.1943,46.02284],[-74.19578,46.02091],[-74.19706,46.02094],[-74.19888,46.02224],[-74.20139,46.02244],[-74.20424,46.02458],[-74.20731,46.02282],[-74.20951,46.02157],[-74.21036,46.02003],[-74.21292,46.01823],[-74.21241,46.01431],[-74.20611,46.01314],[-74.19236,46.02147],[-74.1943,46.02284]]]},"v":{"pop":650,"dens":653,"a65":24,"a75":6.2,"chalet":0.0,"croiss":10.6,"proj":14.4,"loc":30,"eff30":26,"bes":7,"rev":56400,"mfr":17,"seuls":20.8,"mono":33.3,"dipl":10,"dmat":4,"dsoc":5,"dcomb":null,"dest":7,"parc":731.0,"c300":4.1,"can":84.0,"ilot":0.0,"panf":25.0},"men":280,"qmn":3,"qsn":4,"npan":7},{"id":"24780143","n":5,"g":{"type":"Polygon","coordinates":[[[-74.2426,46.02465],[-74.23951,46.02432],[-74.23604,46.02248],[-74.23465,46.02013],[-74.2348,46.01711],[-74.23436,46.01501],[-74.23146,46.01153],[-74.22877,46.0125],[-74.22611,46.01236],[-74.22156,46.0145],[-74.21915,46.0147],[-74.21592,46.01656],[-74.21425,46.01823],[-74.21292,46.01823],[-74.21036,46.02003],[-74.20951,46.02157],[-74.20731,46.02282],[-74.20907,46.02401],[-74.21123,46.02722],[-74.21481,46.02517],[-74.21343,46.022],[-74.21333,46.01974],[-74.21701,46.01735],[-74.22601,46.02392],[-74.22517,46.02492],[-74.22235,46.02668],[-74.21945,46.02708],[-74.21982,46.0278],[-74.22187,46.02823],[-74.22335,46.02923],[-74.22574,46.02855],[-74.22622,46.0272],[-74.22805,46.0254],[-74.22905,46.0267],[-74.2336,46.02755],[-74.23603,46.02916],[-74.2426,46.02465]]]},"v":{"pop":565,"dens":257,"a65":26,"a75":8.0,"chalet":1.1,"croiss":6.9,"proj":16.1,"loc":28,"eff30":19,"bes":8,"rev":55600,"mfr":12,"seuls":18.5,"mono":27.3,"dipl":10,"dmat":3,"dsoc":4,"dcomb":null,"dest":4,"parc":942.0,"c300":10.4,"can":84.8,"ilot":0.0,"panf":7.5},"men":265,"qmn":3,"qsn":4,"npan":2},{"id":"24780144","n":6,"g":{"type":"Polygon","coordinates":[[[-74.21481,46.02517],[-74.22041,46.03644],[-74.22338,46.03438],[-74.22443,46.03419],[-74.22684,46.03263],[-74.22643,46.03122],[-74.22874,46.02971],[-74.22759,46.02808],[-74.22905,46.0267],[-74.22805,46.0254],[-74.22622,46.0272],[-74.22574,46.02855],[-74.22335,46.02923],[-74.22187,46.02823],[-74.21982,46.0278],[-74.21945,46.02708],[-74.22235,46.02668],[-74.22517,46.02492],[-74.22601,46.02392],[-74.21701,46.01735],[-74.21333,46.01974],[-74.21343,46.022],[-74.21481,46.02517]]]},"v":{"pop":565,"dens":462,"a65":25,"a75":8.8,"chalet":0.0,"croiss":5.2,"proj":24.6,"loc":19,"eff30":16,"bes":0,"rev":51200,"mfr":15,"seuls":27,"mono":11.1,"dipl":5,"dmat":2,"dsoc":5,"dcomb":null,"dest":6,"parc":618.0,"c300":15.2,"can":78.9,"ilot":8.2,"panf":13.8},"men":290,"qmn":2,"qsn":4,"npan":4},{"id":"24780145","n":7,"g":{"type":"Polygon","coordinates":[[[-74.20915,46.03176],[-74.21082,46.03355],[-74.21174,46.0352],[-74.21664,46.03837],[-74.22478,46.04177],[-74.23243,46.04261],[-74.2364,46.04324],[-74.23894,46.0443],[-74.24525,46.04482],[-74.24645,46.04415],[-74.24837,46.04491],[-74.24943,46.0411],[-74.23944,46.03355],[-74.2346,46.03016],[-74.23603,46.02916],[-74.2336,46.02755],[-74.22905,46.0267],[-74.22759,46.02808],[-74.22874,46.02971],[-74.22643,46.03122],[-74.22684,46.03263],[-74.22443,46.03419],[-74.22338,46.03438],[-74.22041,46.03644],[-74.21481,46.02517],[-74.21123,46.02722],[-74.20926,46.0284],[-74.20944,46.0295],[-74.21108,46.03035],[-74.20915,46.03176]]]},"v":{"pop":630,"dens":207,"a65":30,"a75":11.9,"chalet":0.0,"croiss":10.5,"proj":21.2,"loc":38,"eff30":19,"bes":7,"rev":46800,"mfr":17,"seuls":25,"mono":30,"dipl":12,"dmat":3,"dsoc":5,"dcomb":null,"dest":2,"parc":794.0,"c300":14.0,"can":83.5,"ilot":0.0,"panf":34.5},"men":290,"qmn":3,"qsn":4,"npan":10},{"id":"24780172","n":8,"g":{"type":"Polygon","coordinates":[[[-74.21292,46.01823],[-74.21425,46.01823],[-74.21592,46.01656],[-74.21915,46.0147],[-74.22156,46.0145],[-74.22611,46.01236],[-74.22877,46.0125],[-74.23146,46.01153],[-74.23436,46.01501],[-74.2348,46.01711],[-74.23465,46.02013],[-74.23604,46.02248],[-74.23951,46.02432],[-74.2426,46.02465],[-74.25958,46.01301],[-74.26407,46.00022],[-74.2696,45.98162],[-74.26053,45.97541],[-74.2568,45.97779],[-74.25001,45.98265],[-74.24587,45.98536],[-74.21293,46.00815],[-74.20611,46.01314],[-74.21241,46.01431],[-74.21292,46.01823]]]},"v":{"pop":605,"dens":53,"a65":25,"a75":6.6,"chalet":17.4,"croiss":6.5,"proj":17.0,"loc":15,"eff30":16,"bes":0,"rev":57200,"mfr":13,"seuls":20,"mono":18.2,"dipl":11,"dmat":4,"dsoc":4,"dcomb":null,"dest":3,"parc":1813.0,"c300":0.0,"can":89.1,"ilot":0.0,"panf":12.9},"men":310,"qmn":4,"qsn":3,"npan":4}],"cmp":{"pop":null,"dens":[126.6,18.9,28.2],"a65":[26,28,20.5],"a75":[9.1,10.5,7.0],"chalet":[3.1,19.9,6.5],"croiss":[11.1,16.4,14.8],"proj":[21.5,13.9,15.5],"loc":[26,30,30.3],"eff30":[19,17,15.6],"bes":[5,7,6.2],"rev":[56289,56852,null],"mfr":[14,14,9.9],"seuls":[21.3,22.5,16.8],"mono":[28,29.2,25.1],"dipl":[9,15,13.1],"dmat":[0,28.7,20.1],"dsoc":[46.0,23.1,20.1],"dcomb":null,"dest":[5.4,4.4,5.2],"parc":[841.4,1006.7,606.0],"c300":[22.6,22.2,47.6],"can":[83.8,73.2,51.9],"ilot":[0.7,13.4,49.0],"tc":[27.6,27.7,65.5],"tc400":[9.7,17.9,55.8],"cyc":[64,68.4,56.9],"mvc":[43,37.4,38.8],"pannes":[11.33,21.01,13.08],"panf":[14.6,28.8,13.1],"collbl":[25.6,44.8,38.6],"collpi":[1.6,2.2,2.5]},"muni":{"type":"Polygon","coordinates":[[[-74.2126,46.07775],[-74.19952,46.08685],[-74.18703,46.07754],[-74.15862,46.06114],[-74.16653,46.05552],[-74.15186,46.04381],[-74.15708,46.03987],[-74.15599,46.03899],[-74.17714,46.02427],[-74.18255,46.02784],[-74.18729,46.02454],[-74.20012,46.01705],[-74.20887,46.01136],[-74.20848,46.01105],[-74.22725,45.99841],[-74.25961,45.97587],[-74.26793,45.98176],[-74.26752,45.98242],[-74.26201,45.99954],[-74.2568,46.01483],[-74.23467,46.03011],[-74.2495,46.04088],[-74.24838,46.04492],[-74.24646,46.04416],[-74.22455,46.05645],[-74.22064,46.05395],[-74.20785,46.06326],[-74.19985,46.06867],[-74.2126,46.07775]]]},"key":{"pop":5555,"men":2665,"sup":43.87,"a65":26,"logements_role":3421,"chalets":106,"neufs_hors_chalets":331},"acc":{"vd":{"tot":766,"bl":142,"grave":13,"pi":9,"cy":-1,"pc":-1},"mrc_masque":true,"cells":[{"r":[[-74.21854,46.00954],[-74.21846,46.01474],[-74.22489,46.01738],[-74.23138,46.01483],[-74.23145,46.00963],[-74.22503,46.00699],[-74.21854,46.00954]],"tot":37,"bl":11,"pc":-1},{"r":[[-74.2378,46.01747],[-74.23773,46.02267],[-74.24416,46.02531],[-74.25065,46.02275],[-74.25072,46.01755],[-74.2443,46.01491],[-74.2378,46.01747]],"tot":41,"bl":11,"pc":-1},{"r":[[-74.17275,46.04819],[-74.17267,46.05339],[-74.1791,46.05604],[-74.1856,46.05348],[-74.18568,46.04829],[-74.17925,46.04564],[-74.17275,46.04819]],"tot":15,"bl":5,"pc":-1},{"r":[[-74.23737,46.04864],[-74.2373,46.05384],[-74.24373,46.05648],[-74.25023,46.05393],[-74.2503,46.04873],[-74.24387,46.04609],[-74.23737,46.04864]],"tot":12,"bl":-1,"pc":-1},{"r":[[-74.2054,46.02504],[-74.20532,46.03024],[-74.21175,46.03288],[-74.21824,46.03033],[-74.21832,46.02513],[-74.21189,46.02249],[-74.2054,46.02504]],"tot":142,"bl":25,"pc":-1},{"r":[[-74.21175,46.03288],[-74.21167,46.03808],[-74.2181,46.04072],[-74.2246,46.03817],[-74.22467,46.03297],[-74.21824,46.03033],[-74.21175,46.03288]],"tot":50,"bl":5,"pc":-1},{"r":[[-74.21876,45.99396],[-74.21868,45.99915],[-74.2251,46.00179],[-74.2316,45.99924],[-74.23167,45.99404],[-74.22525,45.9914],[-74.21876,45.99396]],"tot":41,"bl":9,"pc":-1},{"r":[[-74.21219,46.00171],[-74.21212,46.0069],[-74.21854,46.00954],[-74.22503,46.00699],[-74.2251,46.00179],[-74.21868,45.99915],[-74.21219,46.00171]],"tot":16,"bl":-1,"pc":-1},{"r":[[-74.23102,46.04081],[-74.23095,46.046],[-74.23737,46.04864],[-74.24387,46.04609],[-74.24394,46.04089],[-74.23752,46.03825],[-74.23102,46.04081]],"tot":50,"bl":6,"pc":-1},{"r":[[-74.21832,46.02513],[-74.21824,46.03033],[-74.22467,46.03297],[-74.23116,46.03042],[-74.23124,46.02522],[-74.22481,46.02258],[-74.21832,46.02513]],"tot":21,"bl":-1,"pc":-1},{"r":[[-74.21197,46.01729],[-74.21189,46.02249],[-74.21832,46.02513],[-74.22481,46.02258],[-74.22489,46.01738],[-74.21846,46.01474],[-74.21197,46.01729]],"tot":33,"bl":-1,"pc":-1},{"r":[[-74.22467,46.03297],[-74.2246,46.03817],[-74.23102,46.04081],[-74.23752,46.03825],[-74.23759,46.03306],[-74.23116,46.03042],[-74.22467,46.03297]],"tot":8,"bl":-1,"pc":-1},{"r":[[-74.19248,46.02495],[-74.1924,46.03015],[-74.19883,46.03279],[-74.20532,46.03024],[-74.2054,46.02504],[-74.19898,46.0224],[-74.19248,46.02495]],"tot":11,"bl":-1,"pc":-1},{"r":[[-74.22489,46.01738],[-74.22481,46.02258],[-74.23124,46.02522],[-74.23773,46.02267],[-74.2378,46.01747],[-74.23138,46.01483],[-74.22489,46.01738]],"tot":44,"bl":8,"pc":-1},{"r":[[-74.20562,46.00946],[-74.20555,46.01465],[-74.21197,46.01729],[-74.21846,46.01474],[-74.21854,46.00954],[-74.21212,46.0069],[-74.20562,46.00946]],"tot":58,"bl":7,"pc":-1},{"r":[[-74.24394,46.04089],[-74.24387,46.04609],[-74.2503,46.04873],[-74.2568,46.04617],[-74.25687,46.04098],[-74.25044,46.03834],[-74.24394,46.04089]],"tot":73,"bl":14,"pc":-1},{"r":[[-74.19225,46.04054],[-74.19218,46.04574],[-74.1986,46.04838],[-74.2051,46.04583],[-74.20518,46.04063],[-74.19875,46.03799],[-74.19225,46.04054]],"tot":16,"bl":-1,"pc":-1},{"r":[[-74.18568,46.04829],[-74.1856,46.05348],[-74.19203,46.05613],[-74.19853,46.05357],[-74.1986,46.04838],[-74.19218,46.04574],[-74.18568,46.04829]],"tot":12,"bl":-1,"pc":-1},{"r":[[-74.23759,46.03306],[-74.23752,46.03825],[-74.24394,46.04089],[-74.25044,46.03834],[-74.25051,46.03314],[-74.24409,46.0305],[-74.23759,46.03306]],"tot":15,"bl":-1,"pc":-1},{"r":[[-74.2181,46.04072],[-74.21802,46.04592],[-74.22445,46.04856],[-74.23095,46.046],[-74.23102,46.04081],[-74.2246,46.03817],[-74.2181,46.04072]],"tot":30,"bl":6,"pc":-1},{"r":[[-74.19271,46.00936],[-74.19263,46.01456],[-74.19905,46.0172],[-74.20555,46.01465],[-74.20562,46.00946],[-74.1992,46.00681],[-74.19271,46.00936]],"tot":12,"bl":5,"pc":-1},{"r":[[-74.16641,46.04035],[-74.16633,46.04555],[-74.17275,46.04819],[-74.17925,46.04564],[-74.17933,46.04045],[-74.17291,46.0378],[-74.16641,46.04035]],"tot":5,"bl":-1,"pc":-1},{"r":[[-74.23124,46.02522],[-74.23116,46.03042],[-74.23759,46.03306],[-74.24409,46.0305],[-74.24416,46.02531],[-74.23773,46.02267],[-74.23124,46.02522]],"tot":45,"bl":13,"pc":-1},{"r":[[-74.19883,46.03279],[-74.19875,46.03799],[-74.20518,46.04063],[-74.21167,46.03808],[-74.21175,46.03288],[-74.20532,46.03024],[-74.19883,46.03279]],"tot":24,"bl":-1,"pc":-1},{"r":[[-74.23145,46.00963],[-74.23138,46.01483],[-74.2378,46.01747],[-74.2443,46.01491],[-74.24437,46.00972],[-74.23795,46.00708],[-74.23145,46.00963]],"tot":31,"bl":-1,"pc":-1},{"r":[[-74.16617,46.05594],[-74.16609,46.06114],[-74.17252,46.06378],[-74.17902,46.06123],[-74.1791,46.05604],[-74.17267,46.05339],[-74.16617,46.05594]],"tot":10,"bl":-1,"pc":-1},{"r":[[-74.2251,46.00179],[-74.22503,46.00699],[-74.23145,46.00963],[-74.23795,46.00708],[-74.23802,46.00188],[-74.2316,45.99924],[-74.2251,46.00179]],"tot":34,"bl":11,"pc":-1},{"r":[[-74.1791,46.05604],[-74.17902,46.06123],[-74.18545,46.06388],[-74.19195,46.06132],[-74.19203,46.05613],[-74.1856,46.05348],[-74.1791,46.05604]],"tot":6,"bl":-1,"pc":-1},{"r":[[-74.18613,46.01711],[-74.18606,46.02231],[-74.19248,46.02495],[-74.19898,46.0224],[-74.19905,46.0172],[-74.19263,46.01456],[-74.18613,46.01711]],"tot":8,"bl":-1,"pc":-1},{"r":[[-74.17933,46.04045],[-74.17925,46.04564],[-74.18568,46.04829],[-74.19218,46.04574],[-74.19225,46.04054],[-74.18583,46.0379],[-74.17933,46.04045]],"tot":6,"bl":-1,"pc":-1},{"r":[[-74.1986,46.04838],[-74.19853,46.05357],[-74.20495,46.05622],[-74.21145,46.05366],[-74.21153,46.04847],[-74.2051,46.04583],[-74.1986,46.04838]],"tot":5,"bl":-1,"pc":-1}]},"pannes":{"pts":[[-74.21909,46.02998,7,1.9,0,6],[-74.19935,46.02071,13,6.2,1,4],[-74.21762,46.01776,4,5.0,0,5],[-74.1566,46.04285,8,22.4,2,1],[-74.21059,46.04246,9,2.0,0,2],[-74.21044,46.04184,6,1.4,0,2],[-74.24018,46.01781,24,5.4,0,8],[-74.17269,46.04698,1,4.1,0,1],[-74.22525,46.03967,4,4.0,0,7],[-74.19409,46.05069,2,6.4,0,2],[-74.22491,46.03281,5,0.8,0,6],[-74.21092,46.01653,11,2.1,0,4],[-74.19772,46.01978,14,26.5,2,4],[-74.24504,46.00267,302,19.2,0,8],[-74.24162,46.01218,997,7.7,0,8],[-74.22467,46.03295,11,26.0,2,6],[-74.22691,46.03281,45,22.5,0,7],[-74.225,46.03432,15,27.4,0,7],[-74.21154,46.04225,88,22.0,2,2],[-74.19143,46.02594,10,15.0,0,1],[-74.19243,46.02522,22,2.0,2,1],[-74.17033,46.05525,1834,0.8,0,1],[-74.20581,46.02353,14,1.9,0,4],[-74.1905,46.04754,2,1.2,1,1],[-74.18867,46.04731,3,1.1,0,1],[-74.2279,46.03258,54,2.5,0,7],[-74.23079,46.03365,1997,4.8,3,7],[-74.20345,46.02233,14,2.0,0,4],[-74.20404,46.02138,6,3.2,0,4],[-74.20058,46.02227,10,2.1,0,4],[-74.23669,46.01542,2,3.9,0,8],[-74.21786,46.03243,1,2.9,3,7],[-74.21786,46.03243,1,7.3,1,7],[-74.23097,46.02701,6,5.8,0,5],[-74.22491,46.03281,5,3.4,0,6],[-74.23429,46.03478,47,5.7,0,7],[-74.23915,46.04233,9,2.1,0,7],[-74.23541,46.03532,21,2.1,0,7],[-74.19641,46.05158,28,12.4,0,1]],"vd_n":39,"vd_ch":30191,"debut":"2026-05-07T15:20","fin":"2026-12-10T17:10"},"ilots":{"ref":29.48,"pts":[[-74.22532,46.02115,-4.4],[-74.2284,46.02444,-5.6],[-74.22731,46.02366,-5.2],[-74.22776,46.02398,-5.3],[-74.23772,46.01775,-5.8],[-74.24091,46.04623,-7.0],[-74.2026,46.03714,-4.7],[-74.20463,46.03277,-1.4],[-74.199,46.05242,-5.0],[-74.20107,46.04357,-1.6],[-74.20126,46.04361,-1.6],[-74.20261,46.04367,-2.9],[-74.20261,46.0435,-2.9],[-74.20271,46.04229,-2.4],[-74.20284,46.04244,-2.0],[-74.20015,46.0532,-5.4],[-74.19988,46.05354,-5.4],[-74.19634,46.02663,-2.4],[-74.19661,46.0268,-2.0],[-74.20244,46.02672,0.5],[-74.20244,46.02672,0.5],[-74.20312,46.02742,0.4],[-74.2029,46.02181,-0.8],[-74.19827,46.02016,-2.2],[-74.20119,46.02803,-1.6],[-74.20378,46.0251,-3.2],[-74.1624,46.03907,-5.8],[-74.21755,46.02727,3.4],[-74.22492,46.02181,-3.7],[-74.20858,46.01395,-2.6],[-74.20901,46.03404,-1.9],[-74.2121,46.02294,-2.5],[-74.22298,46.02957,-1.9],[-74.2181,46.03745,-4.7],[-74.23234,46.02885,-4.2],[-74.21345,46.01945,-2.0],[-74.23008,46.03079,-5.2],[-74.20117,46.0261,-1.2],[-74.21474,46.03549,-6.5],[-74.23619,46.0102,-4.4],[-74.21626,46.03878,-4.0],[-74.22417,46.0282,-2.3],[-74.20606,46.034,-2.9],[-74.21352,46.03178,-4.7],[-74.20901,46.02607,-3.3],[-74.22018,46.04225,-4.9],[-74.2085,46.01279,-2.5],[-74.21473,46.0164,-3.5],[-74.20437,46.05532,-5.1],[-74.18347,46.05595,-5.2],[-74.20037,46.05567,-7.7],[-74.18015,46.06,-5.3],[-74.18153,46.06258,-2.0],[-74.18585,46.0643,-5.9],[-74.23863,46.00699,-2.8],[-74.23714,46.00965,-4.4],[-74.24068,46.00886,-5.9],[-74.23752,46.00663,-1.9],[-74.21719,46.01556,-4.1],[-74.24005,46.01791,-5.6],[-74.20936,46.01855,-3.5],[-74.20913,46.01919,-3.8],[-74.21597,46.01504,-4.0],[-74.19769,46.02012,-2.4],[-74.21511,46.01795,-1.6],[-74.19794,46.01854,-1.8],[-74.21006,46.01266,-2.3],[-74.21767,46.01931,-3.9],[-74.24219,46.01454,-5.6],[-74.24219,46.01111,-5.7],[-74.21024,46.02746,-0.2],[-74.21755,46.02727,3.4],[-74.21701,46.03875,-3.9],[-74.2086,46.0528,-7.9],[-74.20161,46.03906,-3.4],[-74.20187,46.05077,-6.0],[-74.1966,46.05353,-7.1],[-74.20797,46.06017,-8.8],[-74.19771,46.04981,-1.8],[-74.22412,46.02441,-1.1],[-74.20713,46.03577,-3.2],[-74.20656,46.02371,0.7],[-74.20017,46.02767,-1.0],[-74.19614,46.04865,-3.1],[-74.19886,46.05403,-5.2],[-74.19805,46.05329,-5.9],[-74.21931,46.05288,-5.8],[-74.23544,46.03527,-4.8],[-74.20802,46.04364,-4.9],[-74.22714,46.05077,-5.2],[-74.2076,46.03537,-3.3],[-74.1965,46.04538,-4.2],[-74.21843,46.03726,-4.7],[-74.20628,46.05569,-6.6],[-74.19303,46.02165,-3.9],[-74.20161,46.02428,-1.4],[-74.22578,46.02434,-2.7],[-74.20747,46.02459,-1.0],[-74.22633,46.02483,-4.0],[-74.19416,46.0242,-2.9],[-74.2266,46.02531,-4.3],[-74.20885,46.02239,-3.6],[-74.20258,46.02343,-0.1],[-74.20051,46.02038,-2.9],[-74.20928,46.02322,-3.3],[-74.19756,46.02453,-2.2],[-74.20538,46.02155,-1.4],[-74.20063,46.02213,-2.3],[-74.20491,46.02256,0.6],[-74.20958,46.02531,-2.4],[-74.21621,46.02424,-3.3],[-74.20247,46.02208,-0.3],[-74.22289,46.02376,-1.7],[-74.22439,46.02081,-5.2],[-74.20367,46.02271,0.6],[-74.20335,46.0235,0.2],[-74.22919,46.02171,-7.5],[-74.20596,46.02326,1.2],[-74.20769,46.02448,-0.9],[-74.21755,46.02727,3.4],[-74.19881,46.02687,-1.5],[-74.22202,46.02744,-3.1],[-74.1971,46.02652,-1.0],[-74.20959,46.03085,-1.6],[-74.2077,46.0279,0.3],[-74.20626,46.03168,1.4],[-74.22778,46.03122,-4.1],[-74.20495,46.02903,0.6],[-74.22414,46.02777,-2.0],[-74.20799,46.02808,0.6],[-74.2233,46.03182,-2.8],[-74.22631,46.02809,-3.7],[-74.23168,46.02885,-4.5],[-74.21133,46.03045,-3.9],[-74.20345,46.02797,-0.5],[-74.22551,46.02846,-3.2],[-74.23569,46.03127,-5.2],[-74.21146,46.02628,-0.4],[-74.2292,46.0303,-5.1],[-74.21503,46.03072,-3.5],[-74.20296,46.02794,-0.6],[-74.20409,46.02621,-2.8],[-74.23111,46.02829,-4.3],[-74.2075,46.03174,1.7],[-74.22022,46.02853,-2.5],[-74.20852,46.03194,0.2],[-74.23947,46.04345,-4.1],[-74.24356,46.04038,-5.3],[-74.23608,46.03882,-6.7],[-74.20548,46.03285,-1.1],[-74.23284,46.0338,-3.9],[-74.22138,46.03248,-3.1],[-74.20378,46.03308,-0.7],[-74.22352,46.03258,-2.9],[-74.20938,46.03266,-2.2],[-74.20432,46.03301,-0.9],[-74.20925,46.03245,-2.1],[-74.21253,46.03316,-4.0],[-74.22393,46.03375,-4.8],[-74.21344,46.0325,-4.5],[-74.20988,46.03325,-0.7],[-74.20792,46.03227,0.0],[-74.23653,46.03434,-4.5],[-74.16074,46.03928,-7.0],[-74.18416,46.04411,-7.2],[-74.19258,46.05147,-3.5],[-74.17461,46.05741,-6.3],[-74.18097,46.06311,-2.9],[-74.185,46.05312,-4.2],[-74.1946,46.04093,-4.9],[-74.21033,46.03373,-1.7],[-74.20341,46.02945,-1.7],[-74.21918,46.03098,-3.5],[-74.2103,46.02927,-2.5],[-74.21053,46.03043,-3.2],[-74.2205,46.03233,-3.3],[-74.21899,46.02941,-1.8],[-74.20783,46.0321,0.9],[-74.22649,46.03082,-4.0],[-74.22474,46.03251,-4.1],[-74.21019,46.03356,-1.6],[-74.20874,46.03357,-2.3],[-74.2096,46.03382,-0.7],[-74.22571,46.03274,-4.4],[-74.21739,46.03384,-4.6],[-74.23545,46.03384,-3.2],[-74.20893,46.03349,-1.0],[-74.19838,46.02067,-2.2],[-74.20018,46.02055,-3.1],[-74.19812,46.02025,-2.2],[-74.20525,46.02078,-4.0],[-74.20592,46.01876,-3.8],[-74.19785,46.01911,-1.1],[-74.22287,46.0211,-4.7],[-74.20068,46.02121,-3.2],[-74.21011,46.02393,-2.4],[-74.19863,46.02264,-3.1],[-74.20486,46.022,0.2],[-74.20305,46.02272,0.5],[-74.2033,46.02158,-1.1],[-74.22519,46.02285,-2.4],[-74.22624,46.02217,-4.6],[-74.21089,46.02264,-4.2],[-74.21249,46.02233,-2.8],[-74.2042,46.02239,0.5],[-74.19346,46.02601,-5.0],[-74.19308,46.02499,-2.7],[-74.19328,46.02485,-2.7],[-74.19341,46.02475,-2.5],[-74.19393,46.02481,-2.7],[-74.19421,46.02461,-2.7],[-74.21194,46.02502,-2.8],[-74.19853,46.02654,-1.5],[-74.20586,46.02635,-3.0],[-74.19357,46.02571,-4.5],[-74.22594,46.02426,-2.5],[-74.21419,46.02603,-0.3],[-74.20689,46.02413,-0.1],[-74.21014,46.02439,-1.6],[-74.19592,46.02636,-3.1],[-74.21114,46.02652,-0.1],[-74.20774,46.0223,-1.5],[-74.20217,46.02265,-0.3],[-74.20676,46.03229,0.0],[-74.20386,46.03114,-1.1],[-74.22289,46.0315,-2.8],[-74.21194,46.03102,-4.7],[-74.2275,46.03139,-4.1],[-74.216,46.03124,-3.8],[-74.23283,46.03235,-4.9],[-74.20698,46.03187,0.9],[-74.20702,46.03163,1.6],[-74.19728,46.05041,-3.9],[-74.21841,46.05236,-5.8],[-74.19241,46.05206,-3.1],[-74.19838,46.05226,-5.2],[-74.19559,46.05151,-4.7],[-74.19553,46.04681,-1.8],[-74.19541,46.04651,-1.7],[-74.19763,46.04643,-3.8],[-74.20554,46.02114,-2.1],[-74.22723,46.02146,-4.8],[-74.16388,46.03989,-4.3],[-74.16904,46.04154,-6.7],[-74.16914,46.04079,-6.8],[-74.19542,46.0412,-2.7],[-74.17109,46.04068,-6.3],[-74.19708,46.0421,-3.9],[-74.17894,46.04185,-7.4],[-74.20016,46.04218,-4.9],[-74.20212,46.0441,-3.6],[-74.20246,46.0439,-4.0],[-74.22526,46.04057,-2.4],[-74.19363,46.04374,-6.1],[-74.19871,46.04118,-3.8],[-74.22082,46.04131,-3.8],[-74.19897,46.04045,-3.9],[-74.19425,46.0411,-6.0],[-74.23743,46.04249,-4.1],[-74.21993,46.04105,-4.3],[-74.19607,46.0404,-4.3],[-74.22499,46.04047,-1.5],[-74.20265,46.04076,-4.8],[-74.15493,46.04157,-6.5],[-74.19267,46.04476,-5.6],[-74.23711,46.04212,-4.8],[-74.2356,46.04002,-5.3],[-74.20878,46.04369,-4.2],[-74.22398,46.04047,-1.4],[-74.19793,46.04025,-4.3],[-74.17251,46.04271,-8.0],[-74.22547,46.04072,-2.4],[-74.21085,46.04202,-4.3],[-74.22092,46.04155,-4.3],[-74.24046,46.00345,-5.3],[-74.24309,46.00625,-7.3],[-74.22557,46.00575,-7.0],[-74.23682,46.00922,-4.1],[-74.23754,46.00899,-4.6],[-74.21686,46.01576,-3.4],[-74.21671,46.01456,-4.9],[-74.2135,46.01526,-0.4],[-74.20588,46.01371,-3.3],[-74.20956,46.01357,-1.2],[-74.20858,46.01823,-3.9],[-74.24615,46.01789,-5.3],[-74.20405,46.01834,-6.7],[-74.2091,46.0172,-4.3],[-74.218,46.01857,-4.7],[-74.21603,46.01773,-2.3],[-74.21474,46.03706,-4.7],[-74.21928,46.03691,-4.3],[-74.20319,46.0356,-4.1],[-74.20812,46.03581,-5.3],[-74.23515,46.03674,-6.4],[-74.22433,46.03515,-5.9],[-74.24345,46.03695,-5.4],[-74.20641,46.03636,-3.5],[-74.23199,46.03563,-6.3],[-74.20319,46.03695,-4.2],[-74.16306,46.03941,-4.4],[-74.16531,46.03936,-5.7],[-74.20509,46.03751,-3.9],[-74.20158,46.03763,-5.0],[-74.21556,46.03857,-4.5],[-74.22661,46.01202,-5.7],[-74.20815,46.012,-4.7],[-74.23833,46.01237,-3.2],[-74.21488,46.01848,-1.8],[-74.20719,46.01909,-3.0],[-74.20972,46.01917,-3.7],[-74.20782,46.03414,-3.1],[-74.21829,46.0345,-1.0],[-74.20675,46.03433,-3.2],[-74.23112,46.03418,-5.2],[-74.23204,46.0341,-3.8],[-74.2038,46.0344,0.1],[-74.21062,46.03436,-2.9],[-74.20988,46.01091,-4.4],[-74.23369,46.01132,-4.8],[-74.23501,46.009,-4.1],[-74.24525,46.0089,-6.3],[-74.20814,46.01695,-5.2],[-74.23881,46.01688,-5.6],[-74.19842,46.05386,-5.5],[-74.22482,46.05286,-6.2],[-74.19864,46.0529,-5.7],[-74.17993,46.05369,-2.6],[-74.18409,46.05375,-4.2],[-74.20248,46.05346,-4.7],[-74.19691,46.02554,-2.2],[-74.20029,46.02561,-2.0],[-74.22623,46.02509,-4.0],[-74.19645,46.02572,-1.9],[-74.2112,46.02464,-2.5],[-74.20286,46.02573,-1.9],[-74.19658,46.02598,-1.7],[-74.20821,46.02485,-1.1],[-74.19493,46.02471,-3.4],[-74.22395,46.02465,-1.2],[-74.21397,46.02589,1.3],[-74.1961,46.02493,-2.0],[-74.21059,46.02722,0.0],[-74.21059,46.02722,0.0],[-74.21059,46.02722,0.0],[-74.21059,46.02722,0.0],[-74.20895,46.02825,-0.8],[-74.21056,46.02819,-1.2],[-74.22468,46.0275,-2.2],[-74.20785,46.02798,0.2],[-74.20629,46.02701,-1.4],[-74.22269,46.02916,-2.1],[-74.20366,46.02697,-0.1],[-74.21857,46.02685,1.0],[-74.20433,46.02729,-1.0],[-74.22305,46.02894,-2.3],[-74.20457,46.02843,-1.3],[-74.22132,46.02844,-2.3],[-74.20811,46.02892,2.2],[-74.22298,46.02854,-2.3],[-74.22604,46.02846,-3.6],[-74.2039,46.02757,0.0],[-74.22198,46.02884,-2.3],[-74.20795,46.02754,0.1],[-74.22307,46.02745,-2.7],[-74.1941,46.02359,-3.0],[-74.19302,46.02325,-2.7],[-74.203,46.02311,0.5],[-74.22477,46.0234,-2.3],[-74.22433,46.02324,-1.6],[-74.20278,46.02324,-0.1],[-74.20379,46.02456,-1.9],[-74.19369,46.02455,-2.7],[-74.19389,46.0244,-2.8],[-74.21381,46.02446,-0.3],[-74.19789,46.02432,-2.0],[-74.20989,46.02456,-1.6],[-74.20155,46.02442,-2.3],[-74.21096,46.0296,-3.1],[-74.20403,46.02978,-0.4],[-74.23399,46.03078,-5.5],[-74.20437,46.03086,0.7],[-74.21038,46.03052,-2.9],[-74.23021,46.03046,-5.6],[-74.21242,46.03056,-4.3],[-74.21181,46.03041,-4.3],[-74.24148,46.04179,-4.3],[-74.1692,46.04359,-7.9],[-74.20977,46.04371,-4.3],[-74.17434,46.04275,-7.5],[-74.19528,46.0454,-4.0],[-74.19604,46.04512,-4.3],[-74.23233,46.01046,-4.1],[-74.23645,46.01041,-4.0],[-74.17544,46.04438,-5.1],[-74.17626,46.04431,-6.5],[-74.21302,46.04233,-6.0],[-74.17204,46.04244,-8.4],[-74.21779,46.03474,-2.5],[-74.21433,46.03494,-6.2],[-74.20648,46.02058,-4.9],[-74.21259,46.02059,-3.1],[-74.21439,46.01932,-2.4],[-74.19879,46.01966,-2.8],[-74.21447,46.01585,-2.9],[-74.21497,46.01532,-2.6],[-74.21065,46.01604,-2.9],[-74.21514,46.0156,-2.9],[-74.23846,46.00969,-4.8],[-74.20691,46.01291,-3.6],[-74.21132,46.01295,-1.2],[-74.22903,46.01287,-4.6],[-74.24049,46.01318,-4.5],[-74.23092,46.01266,-4.1],[-74.21042,46.01231,-2.9],[-74.23811,46.01268,-4.1],[-74.22746,46.01214,-6.1],[-74.20933,46.01205,-4.2],[-74.18297,46.06306,-1.8],[-74.20001,46.04976,-4.4],[-74.23899,45.99622,-6.4],[-74.24304,45.99662,-6.4],[-74.24625,45.99691,-6.9],[-74.24181,45.99771,-6.1],[-74.21036,46.0273,-0.2],[-74.18385,46.06249,-4.2],[-74.21755,46.02727,3.4],[-74.21755,46.02727,3.4],[-74.21755,46.02727,3.4],[-74.21036,46.0273,-0.2],[-74.21755,46.02727,3.4],[-74.19964,46.02127,-3.3],[-74.19191,46.02238,-4.6],[-74.20132,46.02179,-1.8],[-74.20461,46.02011,-5.3],[-74.23774,46.00737,-2.1],[-74.19708,46.01952,-2.5],[-74.21165,46.01697,-2.9],[-74.21669,46.01782,-4.0],[-74.21143,46.01796,-4.0],[-74.21001,46.01671,-3.3],[-74.20988,46.01744,-4.0],[-74.24843,45.99642,-7.8],[-74.21548,46.01586,-3.0],[-74.2375,46.01566,-4.4],[-74.20657,46.0135,-2.8],[-74.22564,46.01207,-5.6],[-74.20935,46.01645,-3.6],[-74.21708,46.01463,-4.3],[-74.20348,46.0297,-0.9],[-74.22493,46.02778,-2.1],[-74.19894,46.02762,-1.7],[-74.20876,46.02906,1.9],[-74.21988,46.02953,-2.5],[-74.22371,46.02375,-1.2],[-74.19068,46.02473,-5.9],[-74.20336,46.02538,-2.8],[-74.21235,46.02511,-2.5],[-74.21446,46.02337,-2.6],[-74.19826,46.02448,-2.4],[-74.22448,46.03342,-4.2],[-74.21201,46.03197,-4.6],[-74.21101,46.03099,-4.0],[-74.20874,46.03038,2.0],[-74.23069,46.03259,-5.6],[-74.22066,46.02853,-2.5],[-74.22195,46.0296,-2.3],[-74.22528,46.02827,-2.8],[-74.20967,46.03283,-2.3],[-74.22503,46.02883,-3.2],[-74.2002,46.03027,-2.4],[-74.20478,46.03054,1.3],[-74.22895,46.03157,-5.6],[-74.21031,46.03278,-2.6],[-74.20679,46.03268,-1.9],[-74.21863,46.03617,-4.6],[-74.22419,46.03958,-1.3],[-74.22448,46.03453,-6.0],[-74.21843,46.0393,-4.6],[-74.24189,46.04253,-4.0],[-74.24012,46.04095,-3.9],[-74.19669,46.04129,-1.9],[-74.21164,46.04095,-5.9],[-74.23846,46.04207,-4.2],[-74.23892,46.04213,-4.0],[-74.17767,46.04523,-7.4],[-74.19019,46.04414,-6.8],[-74.18472,46.04484,-6.6],[-74.19559,46.04486,-4.4],[-74.19758,46.04892,-4.2],[-74.21893,46.03813,-2.2],[-74.20162,46.03788,-4.7],[-74.24376,46.0373,-6.8],[-74.21785,46.03664,-5.5],[-74.21404,46.03647,-4.7],[-74.23432,46.0338,-4.2],[-74.23347,46.03341,-4.4],[-74.22694,46.03456,-7.4],[-74.21751,46.05491,-7.5],[-74.19878,46.05511,-5.7],[-74.20174,46.05471,-6.6],[-74.20342,46.056,-6.8],[-74.20199,46.05537,-7.0],[-74.24141,46.04158,-4.3],[-74.19569,46.04197,-3.2],[-74.19592,46.04141,-3.2],[-74.1953,46.04201,-3.2],[-74.20875,46.04261,-5.8],[-74.21231,46.04274,-5.4],[-74.22359,46.04089,-2.3],[-74.22591,46.04108,-3.4],[-74.2303,46.0414,-2.3],[-74.22455,46.04102,-2.4],[-74.20227,46.0411,-4.3],[-74.20815,46.04295,-5.3],[-74.19208,46.04341,-7.1],[-74.21288,46.04303,-6.4],[-74.18807,46.04306,-7.2],[-74.1878,46.04369,-5.6],[-74.23631,46.03548,-6.3],[-74.19601,46.04694,-1.9],[-74.19477,46.04677,-1.1],[-74.19669,46.04657,-1.6],[-74.19739,46.05299,-5.6],[-74.2001,46.05282,-5.8],[-74.19009,46.05198,-3.8],[-74.1992,46.0612,-10.6],[-74.18937,46.04763,-5.1],[-74.22498,46.05032,-5.0],[-74.18256,46.05666,-3.7],[-74.18311,46.0564,-3.8],[-74.18409,46.06388,-5.4],[-74.21107,46.01979,-4.0],[-74.21382,46.02023,-2.7],[-74.20586,46.01992,-5.2],[-74.20958,46.02341,-3.6],[-74.20486,46.02394,0.2],[-74.21133,46.0231,-2.8],[-74.20912,46.02367,-3.0],[-74.19282,46.0234,-2.7],[-74.23109,46.0144,-4.3],[-74.20689,46.01383,-3.7],[-74.20876,46.01406,-3.1],[-74.21378,46.01546,-1.0],[-74.21712,46.01488,-4.0],[-74.21735,46.01506,-4.1],[-74.20151,46.0228,-1.9],[-74.19299,46.02284,-3.0],[-74.2392,46.01356,-3.4],[-74.23871,46.01208,-2.7],[-74.22849,46.01273,-5.0],[-74.23756,46.01223,-4.7],[-74.21698,46.01764,-4.4],[-74.20837,46.01805,-4.1],[-74.20899,46.018,-3.8],[-74.21432,46.01791,-1.8],[-74.2253,46.02863,-3.7],[-74.21148,46.02974,-3.7],[-74.21373,46.02128,-3.5],[-74.19582,46.02121,-4.3],[-74.20299,46.02127,-1.6],[-74.19697,46.02136,-3.3],[-74.19808,46.02124,-2.1],[-74.19807,46.02085,-2.2],[-74.19662,46.02042,-3.5],[-74.20484,46.02153,-0.8],[-74.20227,46.02161,-1.0],[-74.23579,46.03535,-6.2],[-74.21635,46.01655,-3.7],[-74.23996,46.0168,-5.2],[-74.23968,46.01644,-6.0],[-74.22105,46.02641,-3.2],[-74.22344,46.02583,-1.4],[-74.20098,46.02702,-1.7],[-74.22547,46.02457,-2.6],[-74.1914,46.02587,-6.0],[-74.21275,46.02547,-1.9],[-74.20914,46.02437,-1.3],[-74.20631,46.02607,-3.7],[-74.22378,46.02574,-1.4],[-74.20811,46.0251,-2.1],[-74.20532,46.02461,-0.9],[-74.21127,46.02589,-1.4],[-74.1954,46.02437,-2.2],[-74.21371,46.03151,-4.6],[-74.20776,46.03183,1.7],[-74.21606,46.02411,-3.3],[-74.20571,46.02407,0.8],[-74.21049,46.02418,-2.2],[-74.19975,46.02464,-2.1],[-74.22179,46.03004,-1.6],[-74.22266,46.03049,-2.4],[-74.20461,46.03036,1.3],[-74.22155,46.02986,-2.0],[-74.20848,46.03085,2.6],[-74.21702,46.03064,-1.2],[-74.22369,46.02982,-3.2],[-74.2106,46.0332,-2.0],[-74.22321,46.03273,-3.2],[-74.21755,46.02727,3.4],[-74.21024,46.02746,-0.2],[-74.20541,46.02857,-3.4],[-74.22386,46.02791,-2.1],[-74.20498,46.02732,-1.5],[-74.2197,46.02814,-1.7],[-74.20325,46.02724,0.5],[-74.21036,46.0273,-0.2],[-74.24515,45.99016,-8.1],[-74.20966,46.04428,-4.9],[-74.1968,46.04556,-4.8],[-74.18659,46.04551,-5.8],[-74.19386,46.04536,-5.2],[-74.21026,46.0447,-6.0],[-74.21111,46.04513,-6.9],[-74.19167,46.04683,-5.2],[-74.20412,46.02861,-0.5],[-74.21095,46.02842,-2.0],[-74.20408,46.02904,0.0],[-74.20851,46.02927,1.8],[-74.20473,46.02937,-0.2],[-74.20433,46.02917,-0.5],[-74.20457,46.02929,-0.2],[-74.21889,46.02897,-0.9],[-74.20539,46.02924,0.0],[-74.21985,46.02913,-2.3],[-74.21059,46.02942,-2.9],[-74.19981,46.04026,-1.9],[-74.22522,46.03993,-1.5],[-74.20203,46.0497,-4.1],[-74.20491,46.02293,0.6],[-74.19664,46.02391,-3.3],[-74.20731,46.02438,-0.7],[-74.19479,46.02312,-4.1],[-74.19901,46.02422,-2.7],[-74.19476,46.02398,-3.2],[-74.19763,46.02411,-2.6],[-74.20785,46.02407,-0.8],[-74.20513,46.02279,0.9],[-74.19247,46.0243,-3.3],[-74.22367,46.02397,-1.2],[-74.19468,46.02296,-4.1],[-74.18055,46.05536,-1.0],[-74.20901,46.03507,-4.9],[-74.20853,46.03532,-4.8],[-74.2076,46.03608,-3.8],[-74.20435,46.03531,-2.7],[-74.2244,46.05061,-5.0],[-74.19359,46.05165,-3.3],[-74.19411,46.05142,-3.3],[-74.19965,46.05085,-5.6],[-74.24356,46.03706,-5.8],[-74.216,46.03716,-5.4],[-74.20423,46.03704,-4.1],[-74.20076,46.03733,-5.8],[-74.17808,46.04335,-7.9],[-74.23046,46.04274,-2.8],[-74.21066,46.0432,-4.1],[-74.21809,46.03407,-0.7],[-74.22193,46.03452,-4.7],[-74.20861,46.03371,-2.3],[-74.23393,46.03395,-4.2],[-74.23949,46.03429,-5.0],[-74.20869,46.034,-2.5],[-74.20824,46.03378,-2.9],[-74.22408,46.03408,-5.1],[-74.20952,46.03363,-0.6],[-74.21055,46.04267,-4.4],[-74.21242,46.04217,-5.3],[-74.24075,46.04197,-3.4],[-74.21466,46.04209,-5.8],[-74.2299,46.04265,-3.4],[-74.24239,46.04197,-4.0],[-74.16756,46.0424,-7.6],[-74.18723,46.04267,-8.2],[-74.22886,46.0419,-3.2],[-74.23912,46.0418,-3.5],[-74.22401,46.04176,-2.4],[-74.22534,46.04158,-3.5],[-74.24348,46.04137,-4.5],[-74.20232,46.0416,-3.4],[-74.24394,46.04168,-4.7],[-74.18592,46.04391,-5.4],[-74.17219,46.04355,-7.6],[-74.18965,46.05226,-2.7],[-74.2215,46.05281,-5.8],[-74.20188,46.05265,-4.4],[-74.1896,46.05323,-3.5],[-74.21877,46.0535,-5.9],[-74.1858,46.05354,-4.2],[-74.20486,46.05361,-6.0],[-74.20091,46.05341,-5.2],[-74.1832,46.0539,-4.7],[-74.20306,46.05388,-4.5],[-74.22242,46.0542,-6.7],[-74.19878,46.05453,-5.1],[-74.22013,46.02742,-1.9],[-74.20679,46.02752,-1.0],[-74.2225,46.02782,-2.7],[-74.20543,46.02751,-1.4],[-74.22298,46.03203,-2.7],[-74.2103,46.03148,-2.9],[-74.21997,46.03038,-3.1],[-74.22266,46.03223,-2.7],[-74.20439,46.0306,0.9],[-74.20832,46.03071,2.9],[-74.22507,46.03185,-3.8],[-74.23497,46.03122,-4.9],[-74.20678,46.03191,0.7],[-74.20493,46.0309,1.3],[-74.2095,46.03142,-1.0],[-74.22938,46.03091,-4.9],[-74.21533,46.0312,-4.2],[-74.20664,46.03163,1.5],[-74.21455,46.03038,-3.9],[-74.22977,46.03195,-5.7],[-74.22224,46.03009,-1.7],[-74.22643,46.03209,-3.4],[-74.20048,46.03003,-3.3],[-74.23705,46.0323,-4.6],[-74.18021,46.05612,-4.1],[-74.23555,46.00842,-4.9],[-74.23797,46.0084,-4.1],[-74.23759,46.00763,-2.2],[-74.23923,46.00744,-3.3],[-74.23772,46.00943,-4.7],[-74.23601,46.00898,-3.5],[-74.24559,46.00875,-6.2],[-74.24175,46.00995,-6.7],[-74.23463,46.00927,-4.2],[-74.2382,46.01171,-2.3],[-74.24309,46.01059,-6.5],[-74.19685,46.07609,-8.3],[-74.17849,46.06525,-7.1],[-74.20819,46.03275,-2.1],[-74.20949,46.03234,-1.7],[-74.22626,46.03268,-4.4],[-74.22762,46.03295,-6.2],[-74.22209,46.03261,-3.0],[-74.21915,46.03277,-1.0],[-74.20393,46.03296,-0.7],[-74.20537,46.03357,-2.0],[-74.2233,46.03357,-4.0],[-74.20686,46.03347,-3.3],[-74.22682,46.03309,-5.3],[-74.21215,46.0336,-4.4],[-74.17043,46.0406,-6.9],[-74.21346,46.04061,-5.5],[-74.23878,46.04108,-4.1],[-74.19906,46.04112,-3.8],[-74.22311,46.04072,-3.0],[-74.19587,46.04107,-2.4],[-74.24106,46.04069,-4.4],[-74.22434,46.0252,-1.3],[-74.20507,46.02441,-0.1],[-74.19864,46.02509,-2.1],[-74.20725,46.02514,-2.2],[-74.21287,46.02444,-2.8],[-74.21078,46.02597,-1.7],[-74.20635,46.02443,-0.1],[-74.20946,46.02479,-1.5],[-74.20596,46.02459,-0.5],[-74.20688,46.02464,-0.6],[-74.19028,46.02507,-5.8],[-74.20896,46.02456,-1.4],[-74.22298,46.02553,-1.9],[-74.19688,46.02581,-1.9],[-74.17353,46.05739,-7.9],[-74.18851,46.06336,-3.1],[-74.19064,46.06287,-8.0],[-74.18893,46.06301,-3.9],[-74.20876,46.01839,-3.3],[-74.2405,46.01824,-5.4],[-74.19838,46.01893,-1.5],[-74.19803,46.01837,-1.8],[-74.19819,46.01829,-2.4],[-74.21134,46.01624,-2.3],[-74.22835,46.01883,-6.0],[-74.20717,46.01689,-5.8],[-74.21147,46.01575,-1.2],[-74.21672,46.01634,-4.0],[-74.24476,46.0176,-5.0],[-74.21397,46.01572,-1.3],[-74.23134,46.01556,-4.6],[-74.21602,46.01627,-3.0],[-74.20045,46.02175,-3.0],[-74.19501,46.02069,-4.2],[-74.20407,46.01957,-5.7],[-74.20095,46.02202,-2.1],[-74.20242,46.02111,-1.9],[-74.22447,46.02023,-5.9],[-74.20706,46.02195,-1.5],[-74.1981,46.02208,-2.7],[-74.19987,46.02209,-2.8],[-74.20788,46.01926,-3.9],[-74.20173,46.02194,-1.1],[-74.19684,46.02116,-3.1],[-74.20335,46.02254,0.5],[-74.19997,46.01973,-3.3],[-74.19606,46.02052,-3.6],[-74.2019,46.02164,-1.4],[-74.2427,46.01981,-5.1],[-74.19923,46.02109,-2.9],[-74.19788,46.02097,-2.0],[-74.19669,46.02107,-3.7],[-74.20409,46.02052,-3.2],[-74.22649,46.022,-4.6],[-74.20206,46.02232,-1.0],[-74.19363,46.02217,-3.4],[-74.21214,46.02256,-2.9],[-74.19319,46.0218,-3.9],[-74.20514,46.02139,-1.4],[-74.20934,46.0212,-4.5],[-74.19759,46.02113,-2.2],[-74.20222,46.02126,-1.9],[-74.20538,46.0266,-2.4],[-74.2023,46.02645,0.2],[-74.21043,46.0264,-2.0],[-74.19627,46.02616,-2.3],[-74.22225,46.02648,-2.5],[-74.21938,46.02649,-2.1],[-74.21249,46.0262,-0.7],[-74.22282,46.02678,-2.7],[-74.20158,46.02649,-0.1],[-74.20177,46.02631,0.1],[-74.19791,46.02655,-1.0],[-74.1636,46.0386,-4.7],[-74.19993,46.0378,-5.1],[-74.21815,46.0379,-3.7],[-74.2376,46.01437,-5.6],[-74.20963,46.01426,-1.3],[-74.20792,46.0131,-2.9],[-74.23775,46.00641,-1.9],[-74.23996,46.007,-4.5],[-74.19686,46.01905,-2.3],[-74.19799,46.01994,-2.3],[-74.19785,46.02003,-2.1],[-74.20152,46.02094,-2.6],[-74.19671,46.01914,-2.8],[-74.20075,46.02258,-2.2],[-74.23731,46.01197,-4.6],[-74.20859,46.01601,-3.7],[-74.20779,46.01401,-3.5],[-74.23365,46.01596,-5.4],[-74.20964,46.01968,-3.6],[-74.24126,45.99653,-6.5],[-74.20667,46.01839,-3.4],[-74.20686,46.02209,-1.0],[-74.20796,46.02203,-2.7],[-74.20494,46.02098,-2.5],[-74.23911,46.01202,-3.1],[-74.20997,46.02156,-4.8],[-74.20601,46.02287,0.7],[-74.24152,46.01404,-5.1],[-74.20802,46.02298,-1.1],[-74.20469,46.0227,0.6],[-74.20533,46.0186,-5.3],[-74.20605,46.02067,-4.7],[-74.24462,45.99745,-6.4],[-74.21382,46.0197,-2.4],[-74.23676,45.99476,-7.6],[-74.20951,46.01763,-4.0],[-74.23658,46.00871,-4.2],[-74.20908,46.02026,-4.4],[-74.23586,46.01516,-4.1],[-74.21262,46.02262,-2.8],[-74.20809,46.03324,-2.9],[-74.22019,46.03326,-3.3],[-74.22159,46.03383,-3.8],[-74.21044,46.03387,-1.7],[-74.22679,46.03379,-6.9],[-74.22412,46.03357,-4.2],[-74.23847,46.03383,-5.0],[-74.23705,46.03417,-4.9],[-74.21008,46.03431,-2.7],[-74.23495,46.03375,-3.1],[-74.20738,46.03316,-2.8],[-74.23552,46.033,-4.2],[-74.22238,46.03242,-2.8],[-74.20935,46.03287,-2.2],[-74.22379,46.03242,-3.1],[-74.23833,46.03302,-4.5],[-74.21208,46.03253,-3.7],[-74.22739,46.03233,-4.1],[-74.22471,46.02854,-2.7],[-74.21918,46.02871,-1.2],[-74.21676,46.02846,3.7],[-74.22203,46.02858,-2.3],[-74.21732,46.02838,3.7],[-74.20606,46.02887,-0.6],[-74.2242,46.02898,-3.1],[-74.22431,46.02942,-3.8],[-74.20264,46.02951,-2.3],[-74.22106,46.02926,-2.7],[-74.19637,46.02379,-3.2],[-74.20509,46.0238,0.4],[-74.20533,46.02364,0.7],[-74.20741,46.02379,-0.9],[-74.20829,46.02381,-1.6],[-74.20383,46.02357,0.2],[-74.20782,46.02356,-1.5],[-74.2018,46.02386,-1.6],[-74.19281,46.02406,-3.1],[-74.19324,46.02422,-2.7],[-74.19711,46.02414,-2.7],[-74.21899,46.03174,-3.9],[-74.20822,46.03211,-0.8],[-74.22107,46.03196,-3.2],[-74.21149,46.03174,-4.6],[-74.21435,46.03165,-4.9],[-74.20282,46.03214,-1.5],[-74.20485,46.03018,1.4],[-74.21941,46.02967,-2.5],[-74.2203,46.03017,-2.7],[-74.20435,46.02996,0.9],[-74.20405,46.03042,0.4],[-74.21629,46.03034,-2.3],[-74.21067,46.03086,-3.5],[-74.22317,46.03061,-2.6],[-74.20373,46.03029,0.4],[-74.21584,46.03037,-3.6],[-74.23085,46.03083,-5.5],[-74.21123,46.02753,-0.6],[-74.22645,46.02742,-3.5],[-74.21351,46.02745,-2.0],[-74.20296,46.02707,0.7],[-74.22052,46.02724,-3.1],[-74.20712,46.02757,-0.2],[-74.20166,46.02733,-0.4],[-74.19784,46.02484,-1.9],[-74.20425,46.02483,-3.2],[-74.19274,46.02458,-2.7],[-74.22717,46.02506,-4.3],[-74.20277,46.02516,-2.0],[-74.19993,46.02473,-2.1],[-74.20131,46.02467,-1.9],[-74.20113,46.02479,-2.7],[-74.19823,46.02499,-2.4],[-74.21316,46.02489,-0.7],[-74.21154,46.02524,-2.4],[-74.20796,46.02572,-3.0],[-74.20087,46.02574,-1.2],[-74.19083,46.02549,-6.0],[-74.19273,46.02524,-3.2],[-74.21162,46.02556,-1.8],[-74.20598,46.0253,-3.1],[-74.21345,46.02526,-0.8],[-74.19193,46.02517,-4.3],[-74.19614,46.02533,-2.9],[-74.22343,46.02557,-1.4],[-74.2334,46.03531,-5.2],[-74.21761,46.0363,-5.4],[-74.21933,46.03796,-3.4],[-74.23988,46.04242,-3.4],[-74.23521,46.03932,-7.6],[-74.23112,46.04184,-2.4],[-74.23946,46.04172,-3.3],[-74.21388,46.04026,-5.1],[-74.21159,46.04161,-4.6],[-74.21812,46.03551,-3.0],[-74.21452,46.03915,-5.9],[-74.24226,46.0414,-4.3],[-74.21099,46.04296,-4.3],[-74.21355,46.03973,-5.3],[-74.21395,46.0373,-4.7],[-74.22369,46.03136,-2.7],[-74.22261,46.03807,-1.4],[-74.22769,46.04233,-4.4],[-74.24347,46.04064,-5.3],[-74.24138,46.04374,-3.8],[-74.23759,46.03519,-6.2],[-74.21109,46.04239,-4.2],[-74.21353,46.04276,-6.4],[-74.24113,46.04401,-3.9],[-74.22552,46.041,-3.4],[-74.22069,46.03592,-3.6],[-74.22559,46.04008,-1.7],[-74.22029,46.04019,-4.2],[-74.23851,46.04066,-4.0],[-74.22253,46.04136,-3.1],[-74.2101,46.04347,-4.4],[-74.20612,46.03461,-3.1],[-74.20836,46.04343,-4.8],[-74.21029,46.0417,-4.8],[-74.19751,46.04007,-5.5],[-74.20069,46.03933,-0.8],[-74.19943,46.03954,-0.9],[-74.19284,46.04355,-6.6],[-74.19716,46.04077,-2.9],[-74.20976,46.04498,-7.2],[-74.20239,46.0377,-4.1],[-74.19817,46.04087,-3.6],[-74.19,46.04596,-7.5],[-74.20415,46.0382,-4.9],[-74.19353,46.04438,-5.2],[-74.18749,46.0448,-5.9],[-74.19135,46.04479,-7.6],[-74.17382,46.04337,-7.2],[-74.1969,46.03997,-5.7],[-74.20959,46.04211,-4.7],[-74.19994,46.04545,-3.5],[-74.20269,46.04035,-5.1],[-74.20066,46.04514,-3.6],[-74.21088,46.04435,-5.6],[-74.20051,46.03994,-1.9],[-74.2076,46.04328,-5.4],[-74.18515,46.04459,-6.2],[-74.19924,46.04075,-2.6],[-74.20929,46.04449,-4.8],[-74.19405,46.04572,-4.5],[-74.19582,46.04658,-1.7],[-74.18724,46.04373,-5.6],[-74.20671,46.03543,-2.9],[-74.19646,46.04192,-3.0],[-74.20993,46.04255,-4.7],[-74.19891,46.04008,-3.8],[-74.19426,46.04138,-5.6],[-74.19423,46.04407,-5.6],[-74.22064,46.02765,-2.9],[-74.22017,46.02766,-2.7],[-74.22466,46.02791,-1.8],[-74.22436,46.02803,-2.0],[-74.20939,46.02784,-1.2],[-74.24114,46.00465,-5.4],[-74.23692,46.00749,-2.3],[-74.24005,46.00747,-4.4],[-74.2393,46.00796,-3.1],[-74.24055,46.0056,-4.2],[-74.24016,46.00797,-5.4],[-74.23708,46.00782,-2.4],[-74.25433,46.00335,-7.2],[-74.21536,46.01725,-2.5],[-74.23801,46.01523,-5.2],[-74.22427,46.02454,-1.3],[-74.2304,46.01504,-4.9],[-74.2299,46.02121,-7.5],[-74.22443,46.02147,-4.3],[-74.24886,46.01824,-7.2],[-74.21266,46.0218,-2.1],[-74.23232,46.01621,-6.0],[-74.24062,46.01444,-4.2],[-74.22626,46.02788,-3.3],[-74.22465,46.02442,-1.6],[-74.21419,46.01877,-1.5],[-74.21307,46.02326,-2.5],[-74.23083,46.01521,-4.6],[-74.22318,46.02343,-2.0],[-74.21454,46.02374,-2.2],[-74.2123,46.01641,-0.7],[-74.21449,46.01463,-3.1],[-74.21474,46.01762,-2.1],[-74.23911,46.01601,-5.4],[-74.22782,46.01923,-5.9],[-74.21333,46.01921,-1.8],[-74.23388,46.0175,-4.9],[-74.22389,46.02196,-3.4],[-74.22108,46.0208,-2.6],[-74.22363,46.02256,-2.5],[-74.23374,46.01672,-5.7],[-74.23607,46.01463,-4.7],[-74.21371,46.01921,-1.6],[-74.24083,46.0174,-4.9],[-74.22312,46.02022,-5.2],[-74.21162,46.02233,-3.6],[-74.24163,45.99438,-8.6],[-74.22404,46.02629,-2.6],[-74.22606,46.02699,-3.1],[-74.20267,46.0269,0.6],[-74.22017,46.02606,-3.8],[-74.22669,46.02658,-3.3],[-74.21255,46.02677,-1.6],[-74.21221,46.02635,-0.4],[-74.2226,46.02584,-2.1],[-74.21136,46.02615,-0.8],[-74.22045,46.02629,-3.5],[-74.19609,46.02692,-3.8],[-74.2177,46.02658,3.3],[-74.2011,46.02679,-1.7],[-74.21979,46.02637,-2.2],[-74.21204,46.02614,-0.6],[-74.21967,46.02607,-2.4],[-74.22434,46.02686,-2.7],[-74.23792,45.99557,-6.2],[-74.24483,45.99987,-6.3],[-74.24339,45.99884,-5.9],[-74.24374,45.99779,-6.3],[-74.23885,46.00854,-3.9],[-74.23831,46.00877,-4.5],[-74.23826,46.01082,-3.1],[-74.22481,46.01243,-4.8],[-74.23887,46.01184,-2.6],[-74.23314,46.01008,-4.2],[-74.23673,46.00825,-4.4],[-74.23785,46.01126,-2.4],[-74.23833,46.00919,-4.9],[-74.24004,46.01403,-4.3],[-74.2029,46.03146,-1.2],[-74.22804,46.03104,-4.8],[-74.20945,46.031,-1.6],[-74.22958,46.03147,-5.0],[-74.20098,46.02259,-2.1],[-74.20839,46.01907,-3.6],[-74.21037,46.02804,-0.6],[-74.20276,46.02618,-0.4],[-74.1984,46.02247,-3.6],[-74.20614,46.02395,0.6],[-74.2085,46.02154,-4.3],[-74.20715,46.02236,-0.9],[-74.19948,46.02285,-2.3],[-74.19945,46.02196,-2.7],[-74.20471,46.02772,-2.0],[-74.20275,46.01977,-4.7],[-74.20251,46.02309,0.1],[-74.19582,46.02063,-3.7],[-74.2002,46.02269,-2.2],[-74.19884,46.02184,-2.5],[-74.20569,46.02306,0.9],[-74.20264,46.02139,-1.3],[-74.19916,46.0202,-2.5],[-74.19536,46.02145,-4.7],[-74.20092,46.02146,-2.4],[-74.19798,46.02197,-3.0],[-74.20661,46.01804,-4.6],[-74.19513,46.02163,-5.0],[-74.20276,46.0229,0.2],[-74.19823,46.02076,-2.2],[-74.20687,46.02129,-3.4],[-74.194,46.02248,-3.4],[-74.20239,46.02251,0.3],[-74.19904,46.02163,-2.7],[-74.20118,46.02007,-3.2],[-74.19412,46.02234,-3.8],[-74.20992,46.02288,-4.5],[-74.20496,46.02058,-3.5],[-74.21085,46.02095,-4.6],[-74.19925,46.02433,-2.2],[-74.20889,46.01615,-3.7],[-74.19785,46.02187,-3.0],[-74.19611,46.01948,-3.6],[-74.20773,46.01849,-3.0],[-74.20142,46.02454,-2.3],[-74.19897,46.02281,-2.8],[-74.20959,46.01665,-3.5],[-74.19757,46.02166,-2.8],[-74.1988,46.02411,-2.9],[-74.20122,46.02128,-2.8],[-74.20576,46.02173,-1.2],[-74.19664,46.01979,-3.5],[-74.2003,46.01981,-3.6],[-74.19169,46.02216,-5.2],[-74.19946,46.02002,-2.7],[-74.20342,46.01855,-6.5],[-74.1965,46.01926,-3.0],[-74.20778,46.0228,-1.2],[-74.19849,46.01955,-2.3],[-74.20635,46.02175,-1.5],[-74.20747,46.02186,-1.5],[-74.20931,46.01784,-3.8],[-74.24122,46.04112,-4.8],[-74.23965,46.03532,-4.8],[-74.1972,46.04136,-2.6],[-74.20846,46.04458,-5.1],[-74.19131,46.04327,-7.2],[-74.23748,46.04105,-4.5],[-74.19666,46.04604,-2.7],[-74.2406,46.04127,-3.5],[-74.21643,46.03853,-3.8],[-74.19834,46.04128,-3.3],[-74.23778,46.04285,-3.9],[-74.20171,46.0386,-4.0],[-74.19454,46.04514,-4.6],[-74.18658,46.04306,-7.9],[-74.20888,46.04422,-4.3],[-74.19742,46.0459,-3.7],[-74.19915,46.03982,-1.9],[-74.21518,46.03784,-4.8],[-74.23854,46.04337,-4.2],[-74.24281,46.0416,-4.4],[-74.23846,46.0425,-4.0],[-74.23465,46.04077,-4.6],[-74.21375,46.03626,-4.8],[-74.18977,46.04543,-6.4],[-74.21942,46.04271,-5.2],[-74.2093,46.04526,-6.8],[-74.24324,46.04107,-4.4],[-74.19954,46.04173,-3.8],[-74.21238,46.04057,-5.7],[-74.19094,46.04668,-6.4],[-74.21308,46.04006,-5.1],[-74.22037,46.04123,-4.3],[-74.20615,46.03657,-3.0],[-74.21893,46.03698,-4.2],[-74.23544,46.04017,-6.1],[-74.21806,46.03597,-4.4],[-74.20382,46.03768,-3.9],[-74.2427,46.04039,-5.2],[-74.24149,46.043,-4.1],[-74.21868,46.03826,-3.2],[-74.16873,46.04661,-7.7],[-74.20038,46.04086,-3.1],[-74.21757,46.03803,-4.0],[-74.21945,46.04087,-5.7],[-74.2252,46.04229,-4.8],[-74.17527,46.0404,-8.2],[-74.22767,46.03722,-7.5],[-74.21672,46.03666,-5.6],[-74.21429,46.03995,-5.0],[-74.2205,46.04162,-4.4],[-74.18552,46.04436,-5.7],[-74.19608,46.04195,-3.4],[-74.24069,46.04099,-4.0],[-74.16457,46.04024,-5.9],[-74.24082,46.04282,-4.2],[-74.23351,46.04022,-3.9],[-74.21152,46.04267,-4.2],[-74.24031,46.04227,-3.1],[-74.22389,46.03534,-6.1],[-74.19476,46.04437,-4.8],[-74.212,46.04299,-5.1],[-74.19504,46.0408,-4.2],[-74.24265,46.04056,-5.1],[-74.1935,46.04681,-4.5],[-74.21844,46.03539,-3.0],[-74.19635,46.0402,-4.3],[-74.18134,46.04466,-8.1],[-74.22443,46.04191,-3.3],[-74.20901,46.04305,-5.2],[-74.20706,46.04359,-5.5],[-74.21915,46.03894,-4.0],[-74.18442,46.04395,-6.7],[-74.22634,46.04064,-2.6],[-74.23685,46.03543,-6.5],[-74.22411,46.04117,-1.9],[-74.20344,46.03529,-3.7],[-74.20238,46.03822,-3.6],[-74.24284,46.04093,-4.9],[-74.20871,46.03442,-2.8],[-74.20882,46.03052,1.8],[-74.2061,46.03506,-3.1],[-74.20999,46.03247,-2.7],[-74.20335,46.02988,-1.5],[-74.22858,46.03068,-5.0],[-74.23587,46.03344,-3.9],[-74.23609,46.034,-3.5],[-74.22079,46.03004,-2.5],[-74.22195,46.03025,-1.7],[-74.21508,46.03111,-4.2],[-74.2039,46.03001,0.4],[-74.20531,46.03067,1.8],[-74.2103,46.03109,-3.1],[-74.20814,46.03058,2.9],[-74.23838,46.03429,-4.9],[-74.2181,46.02943,0.3],[-74.21264,46.03267,-4.1],[-74.20422,46.03279,-0.5],[-74.21613,46.03079,-2.6],[-74.20971,46.03139,-2.0],[-74.23769,46.03442,-5.2],[-74.23498,46.03418,-3.2],[-74.20818,46.03338,-2.9],[-74.21377,46.03061,-4.0],[-74.20621,46.03299,-2.6],[-74.22832,46.03086,-4.8],[-74.20842,46.03457,-3.3],[-74.22043,46.02995,-2.7],[-74.2207,46.03284,-3.4],[-74.21901,46.03214,-2.7],[-74.20446,46.03343,1.2],[-74.23301,46.02932,-4.4],[-74.23901,46.03387,-4.9],[-74.21023,46.03327,-1.6],[-74.20905,46.03437,-2.4],[-74.23268,46.03299,-4.0],[-74.22564,46.03374,-6.3],[-74.20978,46.02992,-1.4],[-74.20515,46.03078,1.8],[-74.22131,46.02967,-2.5],[-74.21043,46.03295,-1.6],[-74.20813,46.03497,-3.9],[-74.23194,46.03486,-5.2],[-74.20404,46.0332,-0.5],[-74.21166,46.03258,-3.9],[-74.22026,46.02943,-2.6],[-74.20985,46.03162,-1.7],[-74.2336,46.0341,-3.9],[-74.20503,46.02956,0.1],[-74.21008,46.03123,-3.1],[-74.21445,46.02978,-4.7],[-74.23063,46.03402,-6.1],[-74.2225,46.02991,-2.0],[-74.20776,46.0335,-2.7],[-74.20728,46.03484,-3.7],[-74.2079,46.03278,-1.5],[-74.20037,46.0328,-3.2],[-74.22257,46.0317,-2.8],[-74.21671,46.03004,-1.0],[-74.20357,46.03491,-2.6],[-74.23423,46.0315,-4.9],[-74.20273,46.02915,-2.4],[-74.19989,46.02741,-0.8],[-74.21143,46.02808,-1.9],[-74.22026,46.02906,-2.6],[-74.21866,46.02875,0.5],[-74.20377,46.0289,-0.6],[-74.20605,46.02714,-1.6],[-74.22007,46.02815,-2.2],[-74.20065,46.02798,-1.2],[-74.20395,46.02684,-0.1],[-74.2242,46.0285,-2.7],[-74.21782,46.02887,1.8],[-74.20432,46.02868,-0.3],[-74.21943,46.0277,-1.3],[-74.20644,46.02751,-1.3],[-74.20998,46.02739,-1.4],[-74.20405,46.02736,-0.4],[-74.20054,46.02773,-1.3],[-74.20095,46.02728,-1.7],[-74.20155,46.02757,-0.6],[-74.1973,46.02721,-1.8],[-74.20863,46.02791,0.0],[-74.19958,46.02757,-1.2],[-74.19671,46.02642,-1.5],[-74.20366,46.02777,0.0],[-74.20236,46.02771,-0.6],[-74.20283,46.02725,0.7],[-74.20029,46.02791,-1.0],[-74.21053,46.02868,-2.0],[-74.22525,46.02772,-2.1],[-74.22559,46.02768,-2.7],[-74.23699,46.01174,-4.5],[-74.23383,46.00986,-3.9],[-74.24122,46.01054,-5.9],[-74.2373,46.01,-4.0],[-74.23681,46.00722,-2.4],[-74.21445,46.01857,-1.3],[-74.2027,46.01909,-5.9],[-74.21555,46.01857,-2.3],[-74.24334,46.01651,-5.2],[-74.20203,46.02531,-0.7],[-74.21736,46.01965,-4.0],[-74.20814,46.02273,-1.2],[-74.22205,46.02599,-2.4],[-74.24464,46.01642,-6.5],[-74.19213,46.02455,-4.0],[-74.19973,46.02218,-2.4],[-74.19255,46.02262,-3.7],[-74.20329,46.02449,-1.0],[-74.19112,46.02441,-5.1],[-74.1923,46.02334,-4.1],[-74.19756,46.02592,-1.1],[-74.23515,46.01478,-4.5],[-74.22591,46.02234,-4.1],[-74.24245,46.01583,-5.4],[-74.23853,46.01318,-3.1],[-74.22317,46.02208,-3.9],[-74.20753,46.01306,-2.9],[-74.20216,46.02619,0.1],[-74.20563,46.02346,0.8],[-74.19448,46.02156,-4.8],[-74.2096,46.01833,-3.9],[-74.19144,46.02504,-4.9],[-74.21167,46.0124,-1.3],[-74.2061,46.02201,-0.7],[-74.20225,46.02221,-0.4],[-74.21394,46.01898,-1.1],[-74.19521,46.02451,-2.2],[-74.22269,46.0249,-2.4],[-74.21022,46.02351,-2.5],[-74.21037,46.0138,-0.8],[-74.20683,46.02494,-1.0],[-74.20757,46.02549,-2.6],[-74.20562,46.02496,-1.4],[-74.20403,46.02406,-0.4],[-74.21179,46.02545,-1.8],[-74.20463,46.02459,-2.2],[-74.20873,46.02426,-1.6],[-74.19383,46.02379,-2.9],[-74.2116,46.02329,-3.1],[-74.20117,46.02543,-1.4],[-74.20012,46.0248,-2.2],[-74.19583,46.02513,-3.5],[-74.20682,46.02356,0.1],[-74.2236,46.02332,-1.6],[-74.21239,46.0259,-1.3],[-74.1944,46.02403,-2.9],[-74.19392,46.02546,-4.2],[-74.19472,46.02424,-3.0],[-74.21278,46.02346,-2.7],[-74.19225,46.02559,-4.8],[-74.21634,46.02457,-2.2],[-74.20312,46.02496,-1.9],[-74.21101,46.02387,-2.7],[-74.19914,46.02524,-2.3],[-74.20678,46.02593,-3.1],[-74.19459,46.02496,-4.0],[-74.20633,46.02496,-0.8],[-74.19843,46.02461,-2.3],[-74.21066,46.02504,-2.2],[-74.20047,46.02493,-1.9],[-74.20174,46.02584,-0.4],[-74.19254,46.02473,-3.2],[-74.19947,46.02442,-2.2],[-74.19092,46.02456,-5.3],[-74.22509,46.02423,-1.7],[-74.19724,46.02611,-1.3],[-74.19781,46.02415,-2.4],[-74.21392,46.03451,-6.2],[-74.20718,46.03513,-3.3],[-74.23095,46.03519,-5.7],[-74.20995,46.03472,-3.5],[-74.20692,46.035,-3.3],[-74.24037,46.03462,-4.5],[-74.24117,46.0352,-5.5],[-74.22597,46.03513,-7.3],[-74.23894,46.03485,-5.6],[-74.23208,46.03441,-4.1],[-74.18787,46.04413,-5.6],[-74.18494,46.04361,-6.6],[-74.18468,46.04378,-6.1],[-74.18655,46.04369,-5.6],[-74.20923,46.04399,-4.4],[-74.20656,46.04389,-5.5],[-74.19115,46.04387,-6.5],[-74.17873,46.04391,-8.4],[-74.20797,46.04426,-4.5],[-74.18803,46.04365,-5.4],[-74.21054,46.04377,-4.7],[-74.24128,46.0093,-6.2],[-74.2323,46.00575,-6.5],[-74.23824,46.0081,-3.3],[-74.23596,46.00785,-4.9],[-74.23723,46.00857,-4.4],[-74.23926,46.00655,-3.2],[-74.23724,46.00837,-4.2],[-74.24668,46.00489,-6.7],[-74.23979,46.00821,-3.4],[-74.23425,46.0088,-5.5],[-74.20461,46.02214,0.5],[-74.2141,46.01951,-3.1],[-74.20466,46.02113,-1.3],[-74.19688,46.02,-3.3],[-74.20394,46.02218,0.5],[-74.19891,46.02131,-2.9],[-74.19829,46.01976,-2.3],[-74.19756,46.01855,-1.3],[-74.2114,46.01957,-4.3],[-74.20728,46.02127,-3.6],[-74.20574,46.01901,-4.6],[-74.21059,46.01952,-3.4],[-74.19873,46.02046,-2.3],[-74.20694,46.01927,-3.5],[-74.19525,46.02089,-4.0],[-74.19552,46.02078,-3.7],[-74.19871,46.02173,-2.5],[-74.20756,46.02164,-2.7],[-74.21203,46.0192,-4.0],[-74.21022,46.01844,-4.2],[-74.21583,46.01838,-3.3],[-74.19843,46.02103,-2.2],[-74.19424,46.02213,-3.8],[-74.21355,46.01993,-2.5],[-74.20015,46.02193,-2.8],[-74.2371,46.01897,-6.5],[-74.20048,46.02153,-3.2],[-74.20665,46.02226,-0.1],[-74.1973,46.01939,-2.1],[-74.20622,46.01853,-4.2],[-74.20883,46.01895,-3.6],[-74.20248,46.02045,-3.8],[-74.2009,46.02108,-2.8],[-74.19368,46.02121,-5.0],[-74.19876,46.0214,-2.4],[-74.21046,46.01868,-3.9],[-74.21468,46.01913,-2.4],[-74.20077,46.02155,-2.4],[-74.22364,46.01966,-5.6],[-74.19498,46.02185,-4.8],[-74.20134,46.02216,-1.6],[-74.19575,46.0197,-3.9],[-74.21078,46.02007,-3.3],[-74.20924,46.02209,-4.5],[-74.19338,46.02196,-3.6],[-74.22594,46.02048,-5.7],[-74.20996,46.02015,-3.2],[-74.21882,46.01937,-3.2],[-74.21133,46.02213,-3.8],[-74.20438,46.0213,-1.3],[-74.20807,46.01875,-3.2],[-74.20263,46.02197,-0.3],[-74.20204,46.02036,-3.4],[-74.19736,46.01974,-2.5],[-74.21019,46.02182,-4.6],[-74.21037,46.01649,-3.4],[-74.23909,46.01282,-3.3],[-74.23959,46.01759,-5.1],[-74.21268,46.01313,-1.5],[-74.23856,46.01562,-5.1],[-74.21352,46.01783,-1.3],[-74.20826,46.01395,-3.2],[-74.20869,46.01176,-5.0],[-74.22969,46.01276,-4.8],[-74.23632,46.01108,-4.9],[-74.24088,46.01353,-4.5],[-74.21457,46.01524,-2.6],[-74.2316,46.01574,-5.1],[-74.21091,46.01335,-1.0],[-74.21669,46.01518,-3.7],[-74.23766,46.01094,-2.7],[-74.24152,46.01513,-4.9],[-74.2078,46.01772,-4.6],[-74.20913,46.01627,-3.6],[-74.20586,46.01742,-6.0],[-74.20727,46.01398,-3.7],[-74.21535,46.01665,-3.1],[-74.20717,46.01815,-3.4],[-74.20984,46.0125,-2.3],[-74.2315,46.01307,-3.8],[-74.21044,46.01351,-1.0],[-74.23032,46.01371,-5.5],[-74.21612,46.0182,-3.7],[-74.2172,46.01824,-4.6],[-74.20985,46.01811,-3.9],[-74.23452,46.01084,-5.2],[-74.23119,46.01337,-3.8],[-74.20824,46.01331,-2.6],[-74.20929,46.01695,-4.0],[-74.23849,46.01156,-2.6],[-74.20828,46.01749,-5.0],[-74.22475,46.01072,-6.9],[-74.21552,46.0153,-3.0],[-74.24393,46.01588,-6.6],[-74.2164,46.01801,-4.0],[-74.23672,46.01154,-3.8],[-74.24547,45.99828,-5.9],[-74.25214,45.99705,-6.4],[-74.23254,46.00192,-4.9],[-74.24287,46.00043,-5.5],[-74.24231,45.99707,-6.1],[-74.23844,45.99589,-6.5],[-74.19627,46.04095,-2.5],[-74.19631,46.04136,-3.2],[-74.21504,46.0419,-6.3],[-74.22117,46.0414,-3.8],[-74.20965,46.03433,-2.7],[-74.23071,46.04151,-1.5],[-74.2119,46.04142,-4.9],[-74.17186,46.04086,-6.2],[-74.16515,46.04092,-6.0],[-74.21198,46.04188,-5.0],[-74.22153,46.04186,-4.7],[-74.22617,46.0416,-3.7],[-74.19796,46.04137,-3.2],[-74.22684,46.04166,-3.9],[-74.22626,46.03492,-7.0],[-74.21101,46.04128,-5.1],[-74.22471,46.03978,-1.2],[-74.22948,46.04172,-3.2],[-74.20113,46.04044,-3.7],[-74.21732,46.03487,-4.7],[-74.17481,46.04081,-9.1],[-74.23101,46.03485,-5.7],[-74.19945,46.04105,-3.0],[-74.22607,46.04132,-3.5],[-74.22494,46.03424,-5.5],[-74.17262,46.04118,-7.0],[-74.20692,46.03411,-3.3],[-74.20329,46.04172,-5.8],[-74.24301,46.04129,-4.3],[-74.23955,46.04137,-3.6],[-74.24179,46.04127,-4.5],[-74.20508,46.02343,0.8],[-74.19315,46.02381,-3.0],[-74.20159,46.02515,-0.7],[-74.20877,46.02522,-1.8],[-74.21187,46.02275,-2.5],[-74.20189,46.02522,-0.7],[-74.20177,46.02502,-1.1],[-74.20253,46.02417,-0.5],[-74.22477,46.0255,-2.5],[-74.20151,46.02567,-0.6],[-74.20885,46.02343,-2.6],[-74.2084,46.02545,-2.3],[-74.20185,46.02312,-1.3],[-74.22418,46.02504,-1.2],[-74.20171,46.02414,-1.4],[-74.21252,46.02326,-2.7],[-74.20789,46.02523,-2.1],[-74.2104,46.02466,-1.8],[-74.21067,46.02241,-4.2],[-74.19786,46.02609,-1.3],[-74.21193,46.02596,-0.6],[-74.19302,46.02391,-3.0],[-74.19226,46.02493,-3.8],[-74.21549,46.02459,0.0],[-74.20786,46.02486,-1.1],[-74.1897,46.0255,-7.0],[-74.19235,46.02247,-4.3],[-74.2008,46.02488,-2.3],[-74.2085,46.02445,-1.5],[-74.22609,46.02416,-3.0],[-74.19202,46.02277,-4.1],[-74.22552,46.02307,-2.9],[-74.19465,46.0225,-4.5],[-74.20893,46.02278,-3.1],[-74.19818,46.02414,-2.9],[-74.21127,46.02568,-1.4],[-74.19302,46.02438,-2.6],[-74.20856,46.02235,-2.8],[-74.20856,46.02483,-1.8],[-74.20043,46.02259,-2.2],[-74.20763,46.02499,-1.3],[-74.21114,46.02492,-2.4],[-74.20538,46.02325,0.8],[-74.1925,46.02319,-3.2],[-74.20631,46.02307,0.9],[-74.21522,46.02436,-0.6],[-74.22327,46.02541,-1.9],[-74.22501,46.02353,-2.2],[-74.20634,46.02383,0.3],[-74.21474,46.02399,-1.1],[-74.20969,46.02417,-1.8],[-74.20027,46.02493,-1.9],[-74.19733,46.02438,-2.2],[-74.20409,46.02306,0.5],[-74.20583,46.02433,0.2],[-74.20357,46.02337,0.4],[-74.1972,46.02564,-1.6],[-74.20715,46.02397,-0.9],[-74.22423,46.02617,-2.1],[-74.1996,46.02454,-2.2],[-74.2038,46.02324,0.4],[-74.21097,46.02522,-2.3],[-74.19997,46.02283,-2.2],[-74.22442,46.02348,-1.5],[-74.2251,46.02385,-1.9],[-74.20182,46.02244,-1.1],[-74.22546,46.0255,-3.5],[-74.19641,46.02514,-2.5],[-74.20184,46.02372,-1.6],[-74.19335,46.02366,-2.7],[-74.20186,46.02357,-1.6],[-74.19872,46.02475,-2.1],[-74.21268,46.0261,-0.7],[-74.23421,46.03321,-4.3],[-74.23335,46.03045,-5.9],[-74.20296,46.03049,-1.2],[-74.22545,46.03124,-3.6],[-74.20898,46.03385,-1.0],[-74.21464,46.03097,-3.8],[-74.20863,46.03101,1.7],[-74.20831,46.03403,-3.0],[-74.22945,46.03125,-4.4],[-74.22393,46.03101,-3.0],[-74.21892,46.03069,-2.4],[-74.2056,46.03315,-1.6],[-74.20956,46.03349,-0.6],[-74.2256,46.03204,-3.7],[-74.21162,46.03027,-4.3],[-74.23064,46.03167,-5.5],[-74.22227,46.03191,-2.8],[-74.23383,46.03015,-5.7],[-74.2198,46.0335,-2.4],[-74.22267,46.03093,-2.6],[-74.20439,46.03027,0.9],[-74.23152,46.03121,-6.3],[-74.20662,46.03203,0.7],[-74.22189,46.03362,-3.0],[-74.21162,46.0306,-4.4],[-74.21061,46.03127,-3.6],[-74.22398,46.03301,-3.8],[-74.23442,46.03091,-5.2],[-74.20377,46.0309,0.1],[-74.20641,46.03152,2.0],[-74.21151,46.03215,-4.0],[-74.22598,46.03117,-3.4],[-74.23498,46.03212,-5.3],[-74.20293,46.03021,-0.8],[-74.20294,46.03178,-2.2],[-74.20457,46.03073,1.3],[-74.20901,46.03297,-1.3],[-74.2331,46.03182,-5.7],[-74.23475,46.03318,-4.9],[-74.23458,46.03276,-4.8],[-74.21322,46.03196,-4.6],[-74.22094,46.03305,-3.3],[-74.22612,46.03182,-3.3],[-74.20894,46.03071,-0.8],[-74.21715,46.03082,-1.6],[-74.20782,46.03149,2.4],[-74.20826,46.03187,0.2],[-74.20557,46.03091,2.1],[-74.22791,46.03181,-4.3],[-74.23299,46.03023,-5.9],[-74.22404,46.03161,-3.0],[-74.20895,46.03363,-1.0],[-74.23553,46.03333,-3.9],[-74.22675,46.03187,-3.4],[-74.23052,46.03067,-5.5],[-74.22292,46.03032,-2.2],[-74.23777,46.03273,-4.0],[-74.22588,46.03358,-6.2],[-74.22124,46.03326,-2.9],[-74.21002,46.03065,-2.9],[-74.23454,46.0304,-5.2],[-74.20887,46.03232,-1.7],[-74.22099,46.02769,-3.0],[-74.21996,46.02719,-2.1],[-74.22701,46.02701,-3.7],[-74.23239,46.02947,-4.7],[-74.21764,46.02871,2.7],[-74.1987,46.02775,-2.5],[-74.21198,46.02793,-1.7],[-74.19556,46.02658,-4.2],[-74.22278,46.02753,-2.8],[-74.19859,46.02732,-2.0],[-74.21883,46.02697,1.0],[-74.21066,46.02836,-1.7],[-74.19791,46.02688,-1.3],[-74.2195,46.02925,-2.2],[-74.2075,46.02773,0.1],[-74.2256,46.0282,-3.1],[-74.22372,46.02958,-3.0],[-74.21339,46.0276,-1.4],[-74.21011,46.02861,-1.8],[-74.22469,46.02895,-3.3],[-74.20473,46.02882,-0.3],[-74.20336,46.02836,-1.2],[-74.22397,46.02697,-2.7],[-74.20558,46.02932,0.0],[-74.21858,46.02987,-2.1],[-74.21896,46.02829,1.0],[-74.22556,46.02748,-2.8],[-74.21791,46.02907,0.1],[-74.20231,46.02886,-1.6],[-74.20879,46.02807,1.1],[-74.20518,46.02914,-0.1],[-74.19762,46.02705,-1.8],[-74.22578,46.02642,-3.8],[-74.2009,46.02817,-0.5],[-74.20518,46.0274,-1.4],[-74.22136,46.02717,-3.0],[-74.20362,46.02824,-0.6],[-74.22504,46.02834,-2.9],[-74.21258,46.02913,-3.1],[-74.20451,46.03002,0.9],[-74.21796,46.02662,2.7],[-74.20574,46.02861,-2.2],[-74.20477,46.02727,-1.5],[-74.22172,46.02942,-2.5],[-74.23186,46.02916,-4.7],[-74.22318,46.03016,-2.4],[-74.20094,46.02783,-1.6],[-74.21036,46.0273,-0.2],[-74.19823,46.02637,-1.5],[-74.21091,46.02772,-0.6],[-74.22344,46.02999,-2.4],[-74.20821,46.02821,1.4],[-74.21228,46.02826,-1.3],[-74.2034,46.02681,0.2],[-74.20843,46.02777,0.0],[-74.20416,46.03016,0.4],[-74.21434,46.02929,-4.4],[-74.21378,46.02906,-3.8],[-74.20469,46.02669,-2.4],[-74.20193,46.02711,0.1],[-74.20194,46.02769,-0.6],[-74.1973,46.02691,-1.1],[-74.20222,46.02695,0.3],[-74.20963,46.02884,-1.4],[-74.2113,46.0278,-1.6],[-74.23138,46.02808,-4.3],[-74.22669,46.02716,-3.7],[-74.22091,46.02722,-3.1],[-74.19646,46.04649,-1.6],[-74.19723,46.04672,-3.2],[-74.2018,46.03814,-4.4],[-74.2029,46.0379,-3.8],[-74.20253,46.03741,-4.4],[-74.20087,46.03803,-4.8],[-74.20554,46.03708,-2.9],[-74.20392,46.03741,-4.0],[-74.21713,46.03909,-4.5],[-74.16438,46.03907,-4.9],[-74.21667,46.0387,-4.0],[-74.19698,46.04619,-3.0],[-74.19348,46.04615,-3.8],[-74.17964,46.04438,-7.0],[-74.20734,46.0443,-4.6],[-74.19529,46.04468,-4.4],[-74.21022,46.04291,-4.1],[-74.18696,46.04305,-7.9],[-74.20933,46.04342,-4.7],[-74.20966,46.04318,-4.2],[-74.23902,46.04313,-4.3],[-74.19492,46.04206,-3.6],[-74.23965,46.04216,-3.0],[-74.2143,46.0423,-5.8],[-74.21145,46.04217,-4.4],[-74.24207,46.04229,-4.2],[-74.22682,46.0422,-4.2],[-74.22947,46.04259,-2.9],[-74.24172,46.04274,-4.1],[-74.22844,46.04244,-4.2],[-74.23005,46.042,-2.3],[-74.21846,46.04235,-5.9],[-74.23891,46.04232,-4.0],[-74.24059,46.04236,-3.7],[-74.24131,46.04251,-3.9],[-74.23486,46.03997,-6.1],[-74.24153,46.04074,-4.7],[-74.24037,46.04077,-3.9],[-74.22123,46.04053,-3.2],[-74.22023,46.04057,-4.0],[-74.22593,46.04023,-1.8],[-74.2147,46.04041,-5.6],[-74.17918,46.04522,-6.7],[-74.20037,46.04535,-3.7],[-74.19945,46.04549,-3.4],[-74.2252,46.03564,-7.2],[-74.21058,46.03594,-6.4],[-74.21857,46.0357,-2.8],[-74.16013,46.03645,-5.5],[-74.20316,46.03633,-4.1],[-74.21555,46.03682,-5.5],[-74.20589,46.03678,-2.5],[-74.21907,46.03674,-4.3],[-74.20267,46.03675,-4.6],[-74.23376,46.03326,-4.4],[-74.21211,46.03297,-3.8],[-74.22614,46.03344,-5.4],[-74.20773,46.03458,-3.5],[-74.20849,46.03251,-1.4],[-74.21305,46.03672,-5.7],[-74.23766,46.03397,-4.9],[-74.22217,46.03343,-3.2],[-74.20588,46.03531,-3.0],[-74.20861,46.03308,-2.7],[-74.20504,46.03278,-1.4],[-74.2034,46.03597,-4.1],[-74.20951,46.03498,-4.0],[-74.20654,46.03244,-0.9],[-74.22349,46.03493,-6.1],[-74.23349,46.03432,-3.9],[-74.21522,46.03601,-6.3],[-74.24035,46.0352,-5.3],[-74.2067,46.03601,-2.8],[-74.20407,46.03461,-1.1],[-74.20947,46.03329,-0.8],[-74.22639,46.03628,-8.3],[-74.20631,46.03382,-2.7],[-74.23092,46.03345,-5.6],[-74.21418,46.03291,-5.0],[-74.23219,46.03383,-3.7],[-74.2132,46.03342,-4.7],[-74.20158,46.03386,-3.6],[-74.20767,46.03248,-0.8],[-74.23468,46.03514,-5.1],[-74.22109,46.03267,-2.9],[-74.21201,46.03388,-4.9],[-74.23242,46.03343,-3.9],[-74.18227,46.06406,-3.9],[-74.18582,46.06301,-5.9],[-74.18066,46.06519,-6.6],[-74.1835,46.06318,-3.2],[-74.17961,46.06413,-4.7],[-74.18505,46.06303,-5.4],[-74.18089,46.06418,-4.5],[-74.18579,46.06248,-6.5],[-74.1823,46.06284,-0.7],[-74.23953,45.99655,-6.9],[-74.2004,46.05113,-5.5],[-74.19221,46.0512,-4.4],[-74.19611,46.0507,-4.2],[-74.19739,46.05103,-4.7],[-74.19149,46.05198,-3.6],[-74.21074,46.02043,-3.8],[-74.1984,46.01812,-2.9],[-74.22285,46.01997,-5.2],[-74.2301,46.01247,-4.8],[-74.22974,46.01297,-4.8],[-74.23133,46.02031,-7.2],[-74.20911,46.01877,-3.6],[-74.21658,46.01557,-3.4],[-74.20341,46.01893,-5.8],[-74.23756,46.013,-4.7],[-74.23563,46.01545,-3.9],[-74.21414,46.01606,-1.9],[-74.21762,46.01527,-3.9],[-74.21649,46.01503,-4.1],[-74.24287,46.01919,-5.6],[-74.21032,46.0177,-4.3],[-74.21641,46.01603,-3.7],[-74.1993,46.01947,-3.4],[-74.20962,46.01234,-3.3],[-74.21526,46.01876,-2.2],[-74.24316,46.01529,-5.7],[-74.19849,46.02003,-2.2],[-74.21531,46.0182,-1.8],[-74.23215,46.01521,-4.2],[-74.2404,46.01709,-5.7],[-74.22902,46.01926,-6.7],[-74.19762,46.0192,-2.1],[-74.21647,46.01725,-3.6],[-74.24004,46.0129,-4.5],[-74.21009,46.01936,-3.5],[-74.19746,46.0193,-2.1],[-74.20979,46.01326,-1.2],[-74.21039,46.01279,-1.7],[-74.21119,46.01848,-4.9],[-74.19895,46.02033,-2.5],[-74.24095,46.01856,-5.6],[-74.20548,46.01768,-6.2],[-74.23717,46.01345,-5.2],[-74.21597,46.01739,-2.4],[-74.21555,46.01767,-1.8],[-74.22669,46.02023,-5.6],[-74.19797,46.02034,-2.1],[-74.19666,46.05524,-6.7],[-74.1821,46.05533,-5.4],[-74.20542,46.05698,-7.9],[-74.20377,46.05379,-4.9],[-74.2216,46.05368,-7.0],[-74.20447,46.05424,-5.1],[-74.18491,46.05459,-5.6],[-74.204,46.05449,-4.7],[-74.19709,46.05493,-6.6],[-74.20363,46.0542,-4.6],[-74.22263,46.05333,-5.5],[-74.20384,46.03061,0.3],[-74.22437,46.03202,-3.1],[-74.21826,46.02848,2.1],[-74.20988,46.0313,-2.0],[-74.21147,46.02919,-3.1],[-74.21883,46.03022,-2.3],[-74.20222,46.02918,-2.9],[-74.20511,46.02844,-3.1],[-74.22257,46.0285,-2.2],[-74.21539,46.02998,-4.1],[-74.2318,46.03231,-5.4],[-74.20907,46.03091,-0.7],[-74.21133,46.03078,-4.4],[-74.20703,46.03215,0.0],[-74.22511,46.03109,-3.3],[-74.20469,46.0301,1.4],[-74.20523,46.03105,2.4],[-74.22023,46.03202,-4.3],[-74.20802,46.03164,1.8],[-74.20655,46.03137,2.0],[-74.20912,46.03216,-1.7],[-74.22647,46.03164,-3.3],[-74.22195,46.03211,-3.0],[-74.21009,46.02904,-2.2],[-74.2222,46.02978,-2.0],[-74.23133,46.02906,-4.8],[-74.23597,46.03163,-4.6],[-74.20522,46.02887,-0.9],[-74.21087,46.02897,-2.5],[-74.22234,46.02902,-2.2],[-74.2092,46.03109,-0.5],[-74.23479,46.03068,-5.1],[-74.2215,46.03168,-3.2],[-74.22339,46.03113,-2.7],[-74.20297,46.03078,-1.4],[-74.21782,46.03006,-0.9],[-74.2042,46.02987,-0.4],[-74.23251,46.03233,-5.0],[-74.21127,46.02989,-3.7],[-74.22167,46.0323,-3.0],[-74.22366,46.03029,-2.6],[-74.21282,46.03162,-4.6],[-74.21544,46.03053,-3.5],[-74.20359,46.03154,-1.6],[-74.23293,46.03131,-5.7],[-74.21001,46.03005,-2.8],[-74.20352,46.02866,-0.9],[-74.17992,46.04607,-10.0],[-74.19624,46.04642,-1.6],[-74.1656,46.0472,-5.4],[-74.18992,46.04775,-5.2],[-74.18703,46.04588,-6.4],[-74.1981,46.04549,-4.8],[-74.18854,46.04557,-6.5],[-74.19106,46.04721,-5.3],[-74.19586,46.04565,-3.4],[-74.20008,46.04053,-3.1],[-74.16626,46.03954,-7.6],[-74.2262,46.04039,-2.5],[-74.17782,46.04133,-6.5],[-74.19766,46.04206,-3.0],[-74.22668,46.04052,-2.4],[-74.22517,46.04091,-2.5],[-74.19659,46.04087,-2.2],[-74.1972,46.04107,-2.6],[-74.24218,46.04087,-4.8],[-74.22478,46.0404,-1.4],[-74.23989,46.04117,-3.7],[-74.19555,46.04061,-4.6],[-74.2037,46.04081,-5.7],[-74.23421,46.04013,-6.0],[-74.20324,46.05506,-5.6],[-74.20081,46.05111,-5.9],[-74.1974,46.05135,-5.1],[-74.19747,46.05236,-5.3],[-74.19812,46.05011,-4.3],[-74.19949,46.05303,-5.7],[-74.20664,46.05359,-6.6],[-74.19561,46.0509,-3.2],[-74.20027,46.04832,-5.1],[-74.19737,46.0493,-2.3],[-74.19971,46.05207,-5.2],[-74.19879,46.05136,-5.7],[-74.20373,46.05564,-6.1],[-74.19955,46.05141,-6.5],[-74.19659,46.05161,-4.1],[-74.20466,46.05491,-5.2],[-74.1953,46.05021,-4.7],[-74.19653,46.05012,-1.1],[-74.19932,46.05065,-5.4],[-74.19544,46.05245,-4.7],[-74.19719,46.04863,-4.0],[-74.20448,46.05614,-7.4],[-74.19641,46.05117,-4.3],[-74.19516,46.04942,-2.1],[-74.19843,46.0508,-6.0],[-74.19748,46.05443,-6.7],[-74.2054,46.05476,-6.2],[-74.20083,46.05222,-5.1],[-74.20396,46.05518,-5.1],[-74.20266,46.0548,-5.6],[-74.19917,46.0537,-5.3],[-74.20142,46.04958,-3.9],[-74.19928,46.05172,-6.3],[-74.199,46.05029,-5.0],[-74.19677,46.047,-2.9],[-74.1961,46.04955,-1.4],[-74.19959,46.05518,-6.6],[-74.19791,46.05432,-6.0],[-74.19775,46.05156,-4.6],[-74.19811,46.05182,-5.7],[-74.20233,46.04932,-4.8],[-74.19647,46.05564,-5.8],[-74.20408,46.05595,-6.8],[-74.20284,46.05005,-4.9],[-74.19702,46.0521,-5.2],[-74.19656,46.04949,-1.1],[-74.20156,46.04987,-3.9],[-74.20303,46.05458,-5.0],[-74.19621,46.04742,-2.7],[-74.19997,46.05104,-5.5],[-74.2052,46.05524,-5.3],[-74.20173,46.049,-5.0],[-74.20203,46.04914,-4.4],[-74.20342,46.05482,-5.2],[-74.19621,46.05216,-4.8],[-74.20415,46.05541,-5.2],[-74.19924,46.05427,-4.1],[-74.19997,46.04885,-4.9],[-74.19651,46.04855,-2.9],[-74.22453,46.05209,-5.5],[-74.22166,46.05196,-5.2],[-74.21732,46.0519,-6.1],[-74.22247,46.05193,-5.4],[-74.22725,46.0544,-7.3],[-74.22964,46.05139,-6.0],[-74.22023,46.05305,-5.3],[-74.22391,46.05233,-5.2],[-74.22105,46.05132,-5.3],[-74.22842,46.04827,-7.9],[-74.22372,46.0518,-5.4],[-74.2147,46.05066,-7.0],[-74.22009,46.0506,-5.4],[-74.22001,46.05246,-5.3],[-74.21709,46.05411,-7.8],[-74.21741,46.05229,-6.2],[-74.21918,46.05411,-5.4],[-74.22123,46.05013,-6.4],[-74.22329,46.04977,-6.3],[-74.22102,46.05223,-5.0],[-74.2234,46.05119,-5.1],[-74.19033,46.05355,-4.1],[-74.18869,46.05646,-7.4],[-74.19084,46.05161,-3.7],[-74.19152,46.05154,-3.4],[-74.18753,46.05365,-5.5],[-74.1834,46.0521,-4.7],[-74.18881,46.05239,-3.4],[-74.19182,46.05287,-5.6],[-74.18808,46.05244,-3.7],[-74.19488,46.0506,-3.8],[-74.19025,46.0477,-5.2],[-74.18705,46.05255,-4.0],[-74.18431,46.05583,-5.3],[-74.18359,46.05342,-5.3],[-74.18987,46.04738,-5.0],[-74.19301,46.05102,-4.0],[-74.19212,46.05224,-3.0],[-74.18951,46.04733,-5.1],[-74.19479,46.05192,-3.9],[-74.18507,46.05502,-6.4],[-74.19017,46.0474,-5.4],[-74.17493,46.05127,-7.0],[-74.17776,46.05493,-6.7],[-74.17192,46.05889,-6.2],[-74.18136,46.05445,-5.6],[-74.18237,46.05755,-5.4],[-74.18228,46.05616,-4.8],[-74.17403,46.05712,-6.3],[-74.17679,46.0536,-6.5],[-74.18127,46.05696,-5.5],[-74.17926,46.05415,-2.8],[-74.17906,46.05349,-6.5],[-74.17801,46.05384,-5.9],[-74.17508,46.05725,-6.5],[-74.17988,46.05141,-7.8],[-74.17355,46.04844,-7.7],[-74.18825,46.06911,-6.7],[-74.17995,46.06367,-4.5],[-74.18166,46.06443,-4.3],[-74.17814,46.0631,-5.3],[-74.18389,46.0633,-3.7],[-74.18793,46.06445,-6.4],[-74.18662,46.06346,-5.0],[-74.18224,46.07081,-8.8],[-74.18919,46.06249,-4.6],[-74.18056,46.06393,-4.1],[-74.18014,46.06393,-4.3],[-74.18206,46.06797,-7.8],[-74.18378,46.06375,-5.2],[-74.18768,46.06807,-7.0],[-74.1797,46.06349,-3.9],[-74.20083,46.07301,-7.8],[-74.18793,46.06173,-6.7],[-74.18059,46.06203,-4.2],[-74.18011,46.06142,-5.0],[-74.18152,46.06345,-2.9],[-74.18736,46.06401,-5.5],[-74.16795,46.0604,-8.2],[-74.16421,46.05989,-9.9],[-74.16717,46.06063,-7.2],[-74.20623,46.02135,-2.5],[-74.19725,46.02156,-2.3],[-74.19477,46.02114,-4.5],[-74.21581,46.01608,-3.3],[-74.21008,46.01871,-3.7],[-74.21017,46.01658,-3.3],[-74.24108,46.0108,-5.9],[-74.19604,46.02014,-3.7],[-74.20056,46.01992,-3.8],[-74.205,46.01878,-5.6],[-74.19283,46.0215,-4.1],[-74.2047,46.01802,-6.6],[-74.19879,46.0191,-2.2],[-74.20049,46.02133,-2.8],[-74.20667,46.01957,-4.2],[-74.20816,46.01446,-4.2],[-74.19738,46.0208,-2.1],[-74.24469,45.98716,-7.9],[-74.21596,46.01688,-2.9],[-74.24672,46.01046,-7.0],[-74.24268,46.01144,-5.8],[-74.23906,46.01149,-4.1],[-74.20354,46.01976,-5.0],[-74.20454,46.02084,-2.2],[-74.19881,46.02081,-2.5],[-74.19764,46.02064,-2.2],[-74.19706,46.02074,-2.7],[-74.19745,46.02408,-2.6],[-74.22518,46.02412,-1.7],[-74.21064,46.02362,-2.6],[-74.19712,46.02428,-2.7],[-74.20445,46.02416,-0.5],[-74.19234,46.02375,-4.3],[-74.21123,46.02405,-2.8],[-74.19352,46.02402,-2.7],[-74.1969,46.02405,-2.6],[-74.20175,46.024,-1.6],[-74.21255,46.02407,-2.8],[-74.2233,46.02363,-1.8],[-74.20433,46.02388,0.0],[-74.20758,46.01604,-5.9],[-74.20839,46.02258,-2.1],[-74.20452,46.02298,0.5],[-74.20636,46.02266,0.5],[-74.22562,46.02252,-4.1],[-74.19329,46.02305,-2.6],[-74.20353,46.0228,0.6],[-74.19463,46.02271,-4.4],[-74.20405,46.02344,0.4],[-74.20173,46.02298,-1.3],[-74.19411,46.02265,-3.4],[-74.20187,46.02341,-1.5],[-74.21281,46.02306,-2.6],[-74.22483,46.02256,-2.3],[-74.19473,46.02486,-4.0],[-74.22565,46.02443,-2.7],[-74.22452,46.02453,-1.6],[-74.19572,46.02457,-2.3],[-74.20831,46.02459,-1.5],[-74.19447,46.02441,-2.9],[-74.22367,46.02461,-1.2],[-74.19916,46.02496,-1.8],[-74.20917,46.02498,-1.7],[-74.22286,46.02456,-1.7],[-74.19865,46.0209,-2.5],[-74.20765,46.02087,-4.4],[-74.22348,46.02142,-4.4],[-74.19822,46.02221,-3.2],[-74.20576,46.02242,0.5],[-74.1956,46.02132,-4.3],[-74.21282,46.021,-2.5],[-74.20546,46.02224,0.3],[-74.20276,46.02116,-1.9],[-74.20402,46.02113,-1.4],[-74.20176,46.02176,-1.4],[-74.1985,46.02156,-2.1],[-74.19469,46.02237,-4.6],[-74.21395,46.02209,-3.4],[-74.22565,46.02141,-4.0],[-74.20107,46.02137,-2.4],[-74.20258,46.0224,0.0],[-74.19386,46.0223,-3.8],[-74.20432,46.02097,-2.2],[-74.23832,45.99421,-8.1],[-74.21116,46.02826,-1.7],[-74.20846,46.02835,1.5],[-74.20406,46.02798,-1.4],[-74.22219,46.02793,-2.7],[-74.22356,46.02806,-2.4],[-74.21558,46.02774,1.4],[-74.21932,46.0282,-1.1],[-74.22439,46.02764,-2.0],[-74.20574,46.02773,-1.9],[-74.21828,46.02784,1.6],[-74.22324,46.02829,-2.4],[-74.21798,46.02795,2.3],[-74.22157,46.02793,-2.8],[-74.20528,46.02825,-3.6],[-74.21326,46.02824,-1.4],[-74.21774,46.02819,2.3],[-74.19604,46.02599,-2.9],[-74.19673,46.02544,-2.2],[-74.22626,46.02556,-4.4],[-74.22413,46.02554,-1.5],[-74.20133,46.02593,-0.7],[-74.20229,46.02546,-0.9],[-74.22706,46.02569,-4.5],[-74.20744,46.02603,-3.1],[-74.19755,46.02625,-0.9],[-74.20268,46.02591,-1.8],[-74.19587,46.02553,-2.9],[-74.20296,46.02637,-0.4],[-74.21095,46.02623,-1.0],[-74.20579,46.03071,2.2],[-74.21104,46.03064,-3.8],[-74.18625,46.04409,-5.4],[-74.20683,46.04461,-5.3],[-74.18907,46.04457,-6.1],[-74.21161,46.04395,-5.7],[-74.20801,46.04474,-4.8],[-74.20754,46.04397,-4.4],[-74.18278,46.04493,-7.6],[-74.24187,46.04435,-3.8],[-74.19388,46.04475,-5.1],[-74.19224,46.04414,-5.8],[-74.21413,46.0387,-6.7],[-74.23895,46.03429,-4.9],[-74.20457,46.03786,-4.6],[-74.20107,46.03694,-5.9],[-74.21844,46.03808,-3.5],[-74.21599,46.03833,-3.9],[-74.20237,46.03801,-3.9],[-74.21782,46.0378,-4.2],[-74.23918,46.00866,-4.6],[-74.23177,46.00913,-5.9],[-74.2356,46.00937,-3.4],[-74.23635,46.00848,-4.4],[-74.21234,46.04351,-6.7],[-74.24052,46.04313,-4.4],[-74.24162,46.04349,-3.7],[-74.24097,46.04264,-4.1],[-74.18639,46.04283,-6.7],[-74.24136,46.04215,-4.0],[-74.21755,46.02727,3.4],[-74.21024,46.02746,-0.2],[-74.21947,46.0276,-1.3],[-74.20662,46.02688,-1.7],[-74.22337,46.02731,-2.7],[-74.21152,46.02644,-0.4],[-74.2101,46.0267,-2.6],[-74.21648,46.02746,3.6],[-74.19818,46.02723,-1.9],[-74.22492,46.02735,-2.6],[-74.19822,46.0267,-1.5],[-74.19698,46.0271,-2.2],[-74.21024,46.02746,-0.2],[-74.22647,46.02673,-3.1],[-74.21893,46.02643,0.9],[-74.22069,46.02666,-3.3],[-74.22567,46.02729,-2.8],[-74.19701,46.04832,-4.4],[-74.20002,46.04092,-3.1],[-74.2255,46.04925,-6.6],[-74.19697,46.04929,-1.3],[-74.20121,46.04875,-4.8],[-74.22189,46.04999,-6.3],[-74.20107,46.04942,-4.0],[-74.19458,46.05016,-4.0],[-74.20747,46.01888,-2.6],[-74.19926,46.02149,-2.8],[-74.20275,46.0219,-0.3],[-74.19725,46.02029,-2.8],[-74.1996,46.02187,-2.7],[-74.20188,46.02325,-1.5],[-74.21468,46.01823,-1.4],[-74.23814,46.00711,-3.2],[-74.2274,46.01748,-6.3],[-74.20975,46.0293,-1.3],[-74.21227,46.02378,-3.3],[-74.21201,46.02358,-3.2],[-74.20786,46.01657,-5.5],[-74.20713,46.03391,-2.9],[-74.21944,46.04194,-5.8],[-74.2075,46.01671,-5.5],[-74.20887,46.01279,-2.1],[-74.21114,46.02907,-2.5],[-74.25522,45.99278,-7.3],[-74.2288,46.02749,-4.6],[-74.22697,46.02341,-5.3],[-74.22675,46.02325,-4.7],[-74.21659,46.01019,-6.0],[-74.1753,46.04195,-8.0],[-74.19383,46.02332,-3.1],[-74.23701,46.0159,-4.5],[-74.17932,46.05493,-2.9],[-74.19537,46.01992,-3.9],[-74.19499,46.02014,-4.3],[-74.24334,45.99792,-5.9],[-74.1791,46.05585,-5.5],[-74.161,46.03868,-6.3],[-74.23216,46.03144,-6.1],[-74.20097,46.04451,-2.5],[-74.20272,46.02385,-0.3],[-74.1992,46.02699,-0.8],[-74.20948,46.03053,-1.7],[-74.20228,46.04205,-2.5],[-74.20245,46.04218,-2.4],[-74.20211,46.04194,-2.5],[-74.20323,46.02297,0.8],[-74.20097,46.0449,-2.8],[-74.19441,46.05234,-4.2],[-74.19289,46.02556,-3.7],[-74.20338,46.02288,0.7],[-74.20174,46.0197,-4.7],[-74.19263,46.02575,-4.8],[-74.20468,46.03681,-3.6],[-74.23259,46.03442,-3.6],[-74.20304,46.02403,-0.4],[-74.20192,46.04177,-2.8],[-74.20515,46.02244,0.6],[-74.19611,46.02108,-4.0],[-74.18026,46.04305,-10.5],[-74.19267,46.05264,-5.5],[-74.22241,46.02056,-4.6],[-74.22257,46.03316,-3.4],[-74.16982,46.04237,-6.7],[-74.20427,46.03498,-0.9],[-74.2443,46.01723,-5.8],[-74.20982,46.02764,-0.9],[-74.20659,46.03366,-3.3],[-74.18498,46.05626,-5.6],[-74.18311,46.05791,-5.4],[-74.19746,46.02053,-2.7],[-74.20351,46.01915,-5.8],[-74.20541,46.02265,0.6],[-74.19482,46.05271,-5.5],[-74.2262,46.05181,-4.4],[-74.20682,46.03117,2.4],[-74.20213,46.0565,-6.2],[-74.19547,46.02348,-3.0],[-74.19403,46.05199,-3.4],[-74.20121,46.04432,-2.0],[-74.19363,46.05264,-5.1],[-74.22146,46.03074,-2.3],[-74.22816,46.02631,-4.0],[-74.20139,46.04411,-2.5],[-74.1908,46.05375,-5.2],[-74.22188,46.03101,-2.7],[-74.22373,46.04189,-3.7],[-74.22327,46.04154,-3.2],[-74.19401,46.05072,-3.9],[-74.20682,46.03117,2.4],[-74.19605,46.0237,-3.2],[-74.19044,46.05286,-3.5],[-74.2013,46.04422,-2.5],[-74.22678,46.05271,-5.3],[-74.20682,46.03117,2.4],[-74.24559,46.00584,-7.5],[-74.17516,46.04515,-6.6],[-74.20682,46.03117,2.4],[-74.22722,46.05185,-5.1],[-74.20129,46.04309,-1.6],[-74.23023,46.02782,-4.0],[-74.21082,46.01307,-1.3],[-74.22541,46.02402,-1.9],[-74.22539,46.01342,-5.4],[-74.20722,46.0326,-0.8],[-74.23421,46.03482,-5.3],[-74.19328,46.05233,-4.9],[-74.23154,46.02753,-3.4],[-74.20152,46.04316,-0.4],[-74.2016,46.04269,-0.7],[-74.22859,46.05179,-5.2],[-74.20197,46.04327,0.2],[-74.2323,46.02763,-4.0],[-74.22106,46.03036,-2.1],[-74.19862,46.04208,-4.2],[-74.20152,46.04286,-0.7],[-74.20184,46.04245,-0.8],[-74.24178,46.00499,-5.8],[-74.20419,46.02204,0.4],[-74.19906,46.04187,-4.3],[-74.20172,46.04323,-0.4],[-74.20216,46.0428,-0.6],[-74.20892,46.02936,0.5],[-74.21519,46.01458,-4.4],[-74.24966,45.99703,-8.1],[-74.17131,46.04458,-7.9],[-74.22775,46.05115,-5.1],[-74.20447,46.02187,0.4],[-74.1743,46.06106,-6.5],[-74.20197,46.04271,-0.2],[-74.21065,46.01292,-1.7],[-74.22122,46.03051,-2.8],[-74.19324,46.05549,-9.1],[-74.2016,46.0424,-1.1],[-74.17271,46.0616,-6.3],[-74.19064,46.04729,-5.5],[-74.20486,46.02948,0.1],[-74.21107,46.04347,-4.9],[-74.21081,46.02559,-2.2],[-74.23389,46.03557,-6.2],[-74.19975,46.02024,-2.7],[-74.20306,46.04983,-5.2],[-74.23534,46.02927,-5.3],[-74.23856,46.00808,-3.3],[-74.19863,46.02777,-2.5],[-74.2039,46.02257,0.4],[-74.20266,46.04952,-4.9],[-74.20495,46.02952,0.1],[-74.22163,46.00962,-3.9],[-74.23482,46.02889,-5.4],[-74.20235,46.02472,-1.2],[-74.20349,46.02474,-1.9],[-74.17746,46.04199,-6.5],[-74.19855,46.0278,-3.1],[-74.22202,46.03922,-0.7],[-74.23164,46.0148,-3.6],[-74.19929,46.02052,-2.7],[-74.20364,46.02236,0.5],[-74.2343,46.0285,-5.4],[-74.20483,46.02359,0.6],[-74.23888,46.0083,-3.0],[-74.21059,46.02665,-0.5],[-74.21059,46.02665,-0.5],[-74.20374,46.02667,-1.1],[-74.21059,46.02665,-0.5],[-74.21059,46.02665,-0.5],[-74.21059,46.02665,-0.5],[-74.20374,46.02667,-1.1],[-74.21059,46.02665,-0.5],[-74.20145,46.04101,-3.9],[-74.19558,46.02574,-3.7],[-74.20169,46.03971,-2.9],[-74.21803,46.03348,-0.8],[-74.23294,46.00469,-6.8],[-74.20335,46.02053,-3.4],[-74.21026,46.01725,-4.2],[-74.23555,46.03596,-7.4],[-74.23698,46.03351,-4.4],[-74.22443,46.04041,-1.6],[-74.19675,46.04901,-2.9],[-74.21819,46.04346,-6.6],[-74.20724,46.03195,0.9],[-74.22555,46.01153,-6.2],[-74.15848,46.03752,-4.7],[-74.18508,46.04279,-9.6],[-74.242,46.00723,-6.7],[-74.19872,46.04768,-5.7],[-74.20349,46.02643,-1.9],[-74.1982,46.01929,-2.5],[-74.20426,46.02827,-1.4],[-74.15895,46.03711,-4.6],[-74.23463,46.00487,-7.8],[-74.20657,46.05444,-7.5],[-74.19454,46.02042,-4.8],[-74.22159,46.02681,-2.7],[-74.2065,46.01678,-6.0],[-74.2099,46.03399,-2.2],[-74.23537,46.00617,-5.8],[-74.20227,46.05201,-5.0],[-74.19359,46.02505,-2.7],[-74.20831,46.01711,-4.6],[-74.19048,46.06169,-6.0],[-74.21223,46.02697,-0.6],[-74.24481,45.99532,-7.1],[-74.242,46.01826,-6.3],[-74.18916,46.04311,-6.8],[-74.1948,46.02036,-4.3],[-74.20268,46.04337,-2.0],[-74.26028,45.9799,-5.5],[-74.16918,46.04902,-4.0],[-74.24828,45.98378,-7.7],[-74.18362,46.05756,-5.1],[-74.22842,46.02673,-4.1],[-74.20276,46.04325,-2.0],[-74.18558,46.05692,-6.0],[-74.24976,45.99579,-8.6],[-74.1843,46.0571,-4.0],[-74.20864,46.03215,-0.9],[-74.20292,46.0324,-2.1],[-74.20293,46.033,-2.5],[-74.20141,46.04381,-1.8],[-74.20292,46.03006,-0.8],[-74.20163,46.04393,-1.8],[-74.20283,46.04312,-2.0],[-74.24289,46.01616,-4.8],[-74.22527,46.0242,-1.7],[-74.19469,46.04268,-6.6],[-74.1944,46.02522,-4.2],[-74.19965,46.02531,-2.3],[-74.20001,46.02537,-2.0],[-74.19529,46.04144,-2.2],[-74.22529,46.05111,-5.0],[-74.2029,46.043,-2.0],[-74.21017,46.03051,-2.9],[-74.21438,46.02876,-4.0],[-74.19758,46.04954,-1.9],[-74.19815,46.05465,-5.3],[-74.20444,46.02225,0.5],[-74.22469,46.02334,-1.9],[-74.22588,46.02421,-2.5],[-74.16689,46.04104,-6.7],[-74.17818,46.07077,-9.6],[-74.20213,46.02494,-1.3],[-74.20824,46.03236,-0.8],[-74.22449,46.02355,-1.9],[-74.20722,46.02254,-0.3],[-74.20738,46.02263,-0.3],[-74.19254,46.0236,-3.3],[-74.19268,46.0235,-2.8],[-74.19268,46.0235,-2.8],[-74.21084,46.02996,-3.4],[-74.21075,46.02888,-2.5],[-74.21082,46.02893,-2.5],[-74.2175,46.05093,-6.2],[-74.21908,46.05251,-5.8],[-74.21922,46.05085,-5.7],[-74.22314,46.02602,-1.8],[-74.22445,46.03139,-2.9],[-74.22341,46.05464,-6.4],[-74.22413,46.05495,-6.5],[-74.22413,46.05411,-6.3],[-74.19265,46.02309,-3.2],[-74.17331,46.04211,-6.9],[-74.20292,46.03127,-1.0],[-74.20294,46.03105,-1.0],[-74.19529,46.02059,-3.8],[-74.19566,46.02037,-3.8],[-74.20279,46.02227,0.0],[-74.20317,46.02204,-0.2],[-74.20365,46.02176,-0.2],[-74.20394,46.02158,-0.9],[-74.19537,46.0458,-3.4],[-74.19807,46.04211,-3.8],[-74.20262,46.03893,-3.8],[-74.20298,46.04258,-3.8],[-74.20306,46.04279,-3.7],[-74.20802,46.01258,-3.9],[-74.20779,46.01234,-4.3],[-74.22218,46.0343,-5.0],[-74.22246,46.03411,-4.9],[-74.22276,46.03394,-4.4],[-74.23021,46.03239,-5.7],[-74.22778,46.01439,-5.5],[-74.22901,46.0138,-5.8],[-74.23768,46.01864,-6.3],[-74.2402,46.04168,-3.1]]},"dest_cats":["Alimentation","Service de garde","École primaire","École secondaire","Espaces naturels","Loisirs et sport","Équipements culturels","Pharmacie","Soins de santé 1re ligne"],"dest":[[-74.24054,45.99945,5],[-74.20735,46.02329,1],[-74.20814,46.02711,5],[-74.20788,46.0303,6],[-74.20708,46.02916,6],[-74.20854,46.02983,2],[-74.20419,46.03169,2],[-74.21628,46.02591,5],[-74.21059,46.03172,4],[-74.21072,46.03221,4],[-74.20574,46.02988,7],[-74.20662,46.02946,0],[-74.20655,46.02786,2],[-74.176,46.04273,4],[-74.19016,46.05398,4],[-74.19126,46.04824,4],[-74.17502,46.04267,4]],"inter":[[[-74.27896,46.04642],[-74.27782,46.04532],[-74.26074,46.0424],[-74.24932,46.04115],[-74.24434,46.03996],[-74.22949,46.04073],[-74.22632,46.04002],[-74.22142,46.03799],[-74.21945,46.03489],[-74.21679,46.02893],[-74.21344,46.02256],[-74.21233,46.01475],[-74.21224,46.01111],[-74.21379,46.00294],[-74.21353,46.00098],[-74.21207,46.00002],[-74.20434,45.99806],[-74.19971,45.99513],[-74.19705,45.99251],[-74.1949,45.98929],[-74.19447,45.98661],[-74.19679,45.98362],[-74.19744,45.98232]]],"neufs":[[-74.2284,46.02444,1,2016],[-74.22731,46.02366,1,2021],[-74.22776,46.02398,1,2019],[-74.24091,46.04624,1,2018],[-74.1624,46.03907,1,2024],[-74.21755,46.02727,1,2022],[-74.21626,46.03878,1,2021],[-74.2172,46.01556,1,2017],[-74.21755,46.02727,1,2022],[-74.20802,46.04364,2,2020],[-74.20161,46.02428,1,2018],[-74.20335,46.0235,2,2017],[-74.21133,46.03045,2,2017],[-74.22393,46.03375,1,2017],[-74.22474,46.03251,1,2021],[-74.20592,46.01876,1,2023],[-74.19307,46.02499,1,2016],[-74.19328,46.02484,1,2022],[-74.20702,46.03163,3,2024],[-74.19241,46.05206,1,2016],[-74.16388,46.03988,1,2018],[-74.16904,46.04154,1,2017],[-74.16914,46.0408,2,2017],[-74.17109,46.04068,1,2019],[-74.20016,46.04218,1,2016],[-74.19363,46.04374,2,2025],[-74.17251,46.04271,1,2017],[-74.24616,46.01789,1,2022],[-74.16306,46.03941,1,2023],[-74.21488,46.01848,1,2016],[-74.1961,46.02493,2,2022],[-74.20379,46.02456,1,2016],[-74.19369,46.02455,1,2021],[-74.20154,46.02442,2,2024],[-74.1692,46.0436,2,2023],[-74.17434,46.04275,1,2018],[-74.17544,46.04438,1,2021],[-74.17626,46.04431,1,2020],[-74.17204,46.04244,1,2017],[-74.21439,46.01932,1,2025],[-74.21755,46.02727,1,2022],[-74.21101,46.03099,1,2019],[-74.22448,46.03453,1,2022],[-74.23892,46.04213,1,2018],[-74.17767,46.04524,1,2019],[-74.24141,46.04158,1,2018],[-74.18256,46.05666,2,2018],[-74.20899,46.018,2,2020],[-74.23579,46.03535,1,2016],[-74.19975,46.02464,1,2022],[-74.24515,45.99016,1,2016],[-74.19411,46.05142,1,2022],[-74.22408,46.03408,1,2021],[-74.21466,46.04209,1,2023],[-74.22013,46.02742,2,2018],[-74.20439,46.0306,2,2018],[-74.23497,46.03122,1,2016],[-74.22937,46.03091,1,2023],[-74.23705,46.0323,1,2023],[-74.22762,46.03295,1,2021],[-74.21079,46.02596,6,2024],[-74.21397,46.01572,1,2025],[-74.1981,46.02208,1,2021],[-74.19628,46.02616,1,2023],[-74.22281,46.02678,1,2019],[-74.19791,46.02656,1,2022],[-74.20533,46.01859,2,2020],[-74.21435,46.03165,1,2017],[-74.19751,46.04006,1,2023],[-74.17382,46.04337,1,2018],[-74.22318,46.02343,1,2019],[-74.22958,46.03147,1,2023],[-74.19945,46.02196,1,2020],[-74.20661,46.01804,2,2016],[-74.19513,46.02163,1,2016],[-74.20239,46.02251,1,2022],[-74.19925,46.02432,1,2021],[-74.19834,46.04128,1,2019],[-74.23778,46.04285,3,2023],[-74.19454,46.04514,1,2019],[-74.24324,46.04107,2,2023],[-74.19094,46.04668,1,2022],[-74.21308,46.04006,2,2021],[-74.21672,46.03665,1,2019],[-74.19608,46.04195,2,2016],[-74.212,46.04299,2,2024],[-74.21377,46.0306,1,2017],[-74.22564,46.03374,1,2025],[-74.20978,46.02992,1,2017],[-74.22303,46.0252,1,2016],[-74.19914,46.02524,1,2024],[-74.23095,46.03519,1,2016],[-74.2323,46.00575,2,2023],[-74.19829,46.01976,3,2024],[-74.19871,46.02173,1,2016],[-74.23959,46.01759,1,2020],[-74.2122,46.01608,1,2017],[-74.19631,46.04136,1,2017],[-74.23101,46.03486,1,2018],[-74.22494,46.03424,1,2017],[-74.22418,46.02504,1,2023],[-74.20185,46.02357,1,2016],[-74.21061,46.03127,1,2020],[-74.20557,46.03091,3,2019],[-74.23299,46.03023,1,2024],[-74.22675,46.03187,1,2017],[-74.23052,46.03067,1,2021],[-74.22588,46.03358,1,2021],[-74.19556,46.02658,2,2017],[-74.21339,46.02759,1,2021],[-74.20362,46.02824,1,2020],[-74.20193,46.02712,2,2021],[-74.20194,46.02769,1,2024],[-74.17964,46.04438,1,2022],[-74.20933,46.04342,2,2018],[-74.24153,46.04074,1,2023],[-74.17919,46.04522,1,2016],[-74.16014,46.03645,1,2022],[-74.22614,46.03343,1,2023],[-74.18228,46.06406,2,2020],[-74.1835,46.06317,1,2021],[-74.21658,46.01557,1,2022],[-74.24317,46.01529,1,2023],[-74.24004,46.0129,1,2020],[-74.24095,46.01856,1,2023],[-74.20548,46.01769,1,2017],[-74.20384,46.03061,1,2017],[-74.20703,46.03215,4,2024],[-74.23133,46.02906,1,2017],[-74.23479,46.03068,1,2023],[-74.21001,46.03005,1,2021],[-74.20143,46.04958,1,2017],[-74.2201,46.0506,1,2018],[-74.21918,46.05411,1,2023],[-74.22123,46.05013,1,2024],[-74.18808,46.05244,1,2021],[-74.19026,46.0477,1,2025],[-74.1895,46.04733,1,2016],[-74.18228,46.05616,1,2019],[-74.19706,46.02074,1,2019],[-74.20405,46.02344,1,2018],[-74.20846,46.02835,5,2017],[-74.21104,46.03064,2,2016],[-74.19458,46.05016,1,2018],[-74.21227,46.02378,1,2019],[-74.20786,46.01657,1,2018],[-74.21944,46.04194,1,2018],[-74.2075,46.01671,1,2018],[-74.20887,46.01279,1,2018],[-74.2288,46.02749,1,2018],[-74.22697,46.02342,1,2017],[-74.22675,46.02325,1,2018],[-74.19499,46.02014,1,2022],[-74.1791,46.05586,1,2019],[-74.16099,46.03868,1,2016],[-74.20272,46.02385,2,2018],[-74.20948,46.03052,1,2018],[-74.20228,46.04205,1,2019],[-74.20245,46.04217,2,2019],[-74.20211,46.04194,2,2020],[-74.20323,46.02297,1,2019],[-74.20097,46.0449,1,2022],[-74.19442,46.05234,1,2024],[-74.1929,46.02556,1,2020],[-74.20338,46.02288,1,2019],[-74.20468,46.03681,2,2022],[-74.20192,46.04177,1,2020],[-74.19746,46.02053,1,2019],[-74.20541,46.02265,1,2024],[-74.19482,46.05271,1,2022],[-74.22619,46.05181,1,2022],[-74.20682,46.03117,1,2019],[-74.20213,46.0565,1,2022],[-74.19403,46.05199,2,2025],[-74.20121,46.04432,2,2023],[-74.21755,46.02727,1,2021],[-74.22146,46.03074,1,2022],[-74.22817,46.02631,1,2022],[-74.20139,46.04411,2,2023],[-74.19401,46.05072,1,2021],[-74.20682,46.03117,1,2019],[-74.21755,46.02727,1,2021],[-74.2013,46.04422,2,2023],[-74.22678,46.05271,1,2023],[-74.20682,46.03117,1,2019],[-74.24559,46.00584,1,2024],[-74.17516,46.04516,1,2022],[-74.20682,46.03117,1,2019],[-74.22722,46.05185,1,2022],[-74.20129,46.04309,2,2021],[-74.22539,46.01342,1,2023],[-74.23421,46.03482,1,2024],[-74.19328,46.05233,1,2022],[-74.20152,46.04315,2,2021],[-74.2016,46.04269,1,2022],[-74.22859,46.05179,1,2022],[-74.20197,46.04328,1,2021],[-74.2323,46.02763,1,2023],[-74.22106,46.03037,2,2021],[-74.19862,46.04208,1,2017],[-74.20152,46.04286,1,2023],[-74.20184,46.04245,1,2021],[-74.24178,46.005,1,2023],[-74.20172,46.04323,1,2021],[-74.20216,46.0428,1,2021],[-74.20891,46.02936,1,2023],[-74.17131,46.04458,1,2023],[-74.1743,46.06106,1,2024],[-74.20197,46.04271,1,2021],[-74.22122,46.03051,1,2021],[-74.19324,46.05549,1,2021],[-74.2016,46.0424,1,2021],[-74.19064,46.04729,1,2023],[-74.20305,46.04983,2,2023],[-74.23533,46.02927,2,2023],[-74.23481,46.02889,2,2023],[-74.17746,46.04199,1,2021],[-74.19929,46.02052,1,2018],[-74.20364,46.02236,1,2024],[-74.2343,46.0285,2,2023],[-74.20483,46.0236,1,2023],[-74.21059,46.02665,1,2016],[-74.21059,46.02665,1,2016],[-74.21059,46.02665,1,2016],[-74.21059,46.02665,1,2016],[-74.21059,46.02665,1,2016],[-74.21059,46.02665,1,2016],[-74.23294,46.00469,1,2025],[-74.21026,46.01725,1,2025],[-74.21818,46.04346,1,2023],[-74.20724,46.03195,3,2018],[-74.20349,46.02643,1,2024],[-74.15895,46.03711,1,2023],[-74.20657,46.05444,1,2022],[-74.20268,46.04337,1,2019],[-74.26028,45.97991,1,2023],[-74.22843,46.02674,1,2021],[-74.20275,46.04325,1,2019],[-74.18558,46.05692,1,2021],[-74.20864,46.03215,2,2017],[-74.20294,46.033,1,2018],[-74.20141,46.04381,1,2017],[-74.20163,46.04393,1,2017],[-74.20283,46.04312,1,2018],[-74.19469,46.04268,1,2018],[-74.20002,46.02537,2,2018],[-74.19529,46.04144,1,2016],[-74.22529,46.05111,1,2018],[-74.2029,46.043,1,2018],[-74.16689,46.04104,1,2017],[-74.20213,46.02494,1,2016],[-74.19268,46.0235,1,2016],[-74.19268,46.0235,1,2016],[-74.2175,46.05093,1,2020],[-74.22341,46.05464,1,2018],[-74.22413,46.05495,1,2023],[-74.22413,46.05411,1,2016],[-74.20279,46.02227,1,2018],[-74.20317,46.02204,1,2019],[-74.20394,46.02158,1,2016],[-74.19807,46.04211,1,2019],[-74.20298,46.04258,1,2016],[-74.20306,46.04279,1,2016],[-74.20779,46.01234,1,2022],[-74.22218,46.0343,1,2017],[-74.22246,46.03411,1,2017],[-74.22275,46.03394,1,2017],[-74.22901,46.0138,1,2016]]};
+(function(){
+function $(id){return document.getElementById(id);}
+function fmt(n,d){return (n==null)?'n.d.':Number(n).toLocaleString('fr-CA',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* Rampe séquentielle de la charte */
+var RAMP=['#140C74','#0482D3','#21AEAD','#6fdbd8'];
+function hexRgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function lerp(a,b,t){var pa=hexRgb(a),pb=hexRgb(b);return 'rgb('+Math.round(pa[0]+(pb[0]-pa[0])*t)+','+Math.round(pa[1]+(pb[1]-pa[1])*t)+','+Math.round(pa[2]+(pb[2]-pa[2])*t)+')';}
+function rampT(t){t=clamp(t,0,1);var seg=t*(RAMP.length-1),i=Math.min(Math.floor(seg),RAMP.length-2);return lerp(RAMP[i],RAMP[i+1],seg-i);}
+
+/* Palette officielle INSPQ (fichier cartographique de l'indice de défavorisation) */
+var IQ={vf:'#6EA165',vp:'#B0E7B0',j:'#FFECB0',bp:'#87AEC0',bf:'#447EA3',op:'#ECBD9E',of:'#EB855D',mp:'#A26EA6',mf:'#7A4682'};
+var QMAT=[null,IQ.vf,IQ.vp,IQ.j,IQ.bp,IQ.bf], QSOC=[null,IQ.vf,IQ.vp,IQ.j,IQ.op,IQ.of];
+var COMB=[
+ {k:'vf',l:'Très favorisé (matériel et social)'},{k:'vp',l:'Favorisé'},{k:'j',l:'Moyen'},
+ {k:'bp',l:'Défavorisé matériellement'},{k:'bf',l:'Très défavorisé matériellement'},
+ {k:'op',l:'Défavorisé socialement'},{k:'of',l:'Très défavorisé socialement'},
+ {k:'mp',l:'Défavorisé matériellement et socialement'},{k:'mf',l:'Très défavorisé matériellement et socialement'}];
+function combKey(m,s){
+  if(m==null||s==null) return null;
+  if(m>=4&&s>=4) return (m===5&&s===5)?'mf':'mp';
+  if(m>=4) return m===5?'bf':'bp';
+  if(s>=4) return s===5?'of':'op';
+  if(m===1&&s===1) return 'vf';
+  if(m<=2&&s<=2) return 'vp';
+  return 'j';
+}
+function combLabel(k){for(var i=0;i<COMB.length;i++)if(COMB[i].k===k)return COMB[i].l;return '';}
+DATA.units.forEach(function(u){u.v.dcomb=combKey(u.v.dmat,u.v.dsoc);});
+
+var QLAB=['','1 (plus favorisé)','2','3','4','5 (plus défavorisé)'];
+var THEMES=[{id:'pop',nom:'Population et territoire'},{id:'log',nom:'Logement et vulnérabilité'},{id:'mob',nom:'Mobilité et accessibilité'},{id:'env',nom:'Environnement et milieu de vie'}];
+/* t: ad = carte par secteur, mun = municipal, cat = catégoriel */
+var IND=[
+ {id:'dens',th:'pop',t:'ad',nom:'Densité de population',desc:'Habitants par km²',u:' hab./km²',d:0,sens:'Indicateur descriptif',src:'Recensement 2021 (Statistique Canada); superficie des AD'},
+ {id:'a65',th:'pop',t:'ad',nom:'Personnes de 65 ans et plus',desc:'Part de la population totale',u:' %',d:0,sens:'Indicateur descriptif',src:'Recensement 2021'},
+ {id:'a75',th:'pop',t:'ad',nom:'Personnes de 75 ans et plus',desc:'Part de la population totale',u:' %',d:1,sens:'Indicateur descriptif',src:'Recensement 2021'},
+ {id:'chalet',th:'pop',t:'ad',nom:'Chalets et maisons de villégiature',desc:'Part des logements au rôle 2026 (indice partiel des résidences secondaires)',u:' %',d:1,sens:'Indicateur descriptif',src:'MAMH, rôle d\'évaluation foncière 2026 (CUBF 11xx)'},
+ {id:'croiss',th:'pop',t:'ad',nom:'Logements construits depuis 2016',desc:'En % du parc construit avant 2016 (hors chalets)',u:' %',d:1,sens:'Indicateur descriptif',src:'MAMH, rôle d\'évaluation foncière 2026 (outil Croissance résidentielle et desserte)',lay:'neufs'},
+ {id:'proj',th:'pop',t:'ad',nom:'Croissance projetée des ménages, 2021 à 2041',desc:'Scénario de référence de l\'ISQ (réparti par secteur, indicatif)',u:' %',d:1,sens:'Indicateur descriptif',src:'ISQ, projections de ménages; répartition par AD de l\'outil Diagnostic habitation'},
+ {id:'loc',th:'log',t:'ad',nom:'Ménages locataires',desc:'Part des ménages privés',u:' %',d:0,sens:'Indicateur descriptif',src:'Recensement 2021'},
+ {id:'eff30',th:'log',t:'ad',nom:'Ménages consacrant 30 % ou plus de leur revenu au logement',desc:'Part des ménages privés',u:' %',d:0,sens:'Valeur élevée : défavorable',src:'Recensement 2021'},
+ {id:'bes',th:'log',t:'ad',nom:'Besoins impérieux en matière de logement',desc:'Part des ménages privés',u:' %',d:0,sens:'Valeur élevée : défavorable',src:'Recensement 2021'},
+ {id:'rev',th:'log',t:'ad',nom:'Revenu médian des ménages (approximatif)',desc:'Dollars (estimation)',u:' $',d:0,sens:'Valeur élevée : favorable',src:'Recensement 2021, estimation de l\'outil Diagnostic habitation'},
+ {id:'mfr',th:'log',t:'ad',nom:'Personnes à faible revenu',desc:'Mesure de faible revenu après impôt (MFR-ApI)',u:' %',d:0,sens:'Valeur élevée : défavorable',src:'Recensement 2021'},
+ {id:'seuls',th:'log',t:'ad',nom:'Personnes vivant seules',desc:'Part de la population',u:' %',d:1,sens:'Valeur élevée : vulnérabilité accrue',src:'Recensement 2021'},
+ {id:'mono',th:'log',t:'ad',nom:'Familles monoparentales',desc:'Part des familles avec au moins un enfant de moins de 18 ans',u:' %',d:1,sens:'Valeur élevée : vulnérabilité accrue',src:'Recensement 2021'},
+ {id:'dipl',th:'log',t:'ad',nom:'Personnes de 25 à 64 ans sans diplôme',desc:'Part des 25 à 64 ans',u:' %',d:0,sens:'Valeur élevée : défavorable',src:'Recensement 2021'},
+ {id:'dcomb',th:'log',t:'cat',nom:'Défavorisation matérielle et sociale',desc:'Indice INSPQ 2021, catégories combinées (quintiles régionaux)',sens:'',src:'INSPQ, indice de défavorisation 2021'},
+ {id:'dmat',th:'log',t:'cat',nom:'Défavorisation matérielle',desc:'Quintile régional (1 favorisé, 5 défavorisé)',sens:'',src:'INSPQ, indice de défavorisation 2021'},
+ {id:'dsoc',th:'log',t:'cat',nom:'Défavorisation sociale',desc:'Quintile régional (1 favorisé, 5 défavorisé)',sens:'',src:'INSPQ, indice de défavorisation 2021'},
+ {id:'dest',th:'mob',t:'ad',nom:'Destinations de proximité accessibles à pied',desc:'Catégories accessibles sur 9 (alimentation, écoles, santé, parcs, loisirs, etc.)',u:' / 9',d:0,dc:1,sens:'Valeur élevée : favorable',src:'Outil Croissance résidentielle et desserte (destinations MVC, OpenStreetMap)',lay:'dest'},
+ {id:'mvc',th:'mob',t:'mun',nom:'Score Milieux de vie complets',desc:'Score municipal de 0 à 100',u:' / 100',d:0,sens:'Valeur élevée : favorable',src:'Outil MVC (C.A.R.T.O.S.), OpenStreetMap',lay:'dest'},
+ {id:'tc',th:'mob',t:'mun',nom:'Logements près d\'un arrêt de transport collectif',desc:'Part des logements à distance de marche d\'un arrêt (rayon du milieu intermédiaire)',u:' %',d:1,sens:'Valeur élevée : favorable',src:'Indice de transfert modal (C.A.R.T.O.S.); arrêts OpenStreetMap',lay:'inter'},
+ {id:'tc400',th:'mob',t:'mun',nom:'Logements à moins de 400 m d\'un arrêt',desc:'Part des logements',u:' %',d:1,sens:'Valeur élevée : favorable',src:'Indice de transfert modal (C.A.R.T.O.S.)',lay:'inter'},
+ {id:'cyc',th:'mob',t:'mun',nom:'Accès au réseau cyclable',desc:'Part des logements ayant accès au réseau cyclable',u:' %',d:0,sens:'Valeur élevée : favorable',src:'Indice de transfert modal (C.A.R.T.O.S.); OpenStreetMap'},
+ {id:'parc',th:'mob',t:'ad',nom:'Distance au parc le plus proche',desc:'Distance moyenne (m)',u:' m',d:0,sens:'Valeur élevée : défavorable',src:'Verdissement 3-30-300 (C.A.R.T.O.S.)'},
+ {id:'c300',th:'mob',t:'ad',nom:'Territoire à moins de 300 m d\'un espace vert',desc:'Part de la superficie du secteur (critère 300)',u:' %',d:1,sens:'Valeur élevée : favorable',src:'Verdissement 3-30-300 (C.A.R.T.O.S.)'},
+ {id:'collbl',th:'mob',t:'mun',nom:'Collisions avec blessés',desc:'Pour 1 000 habitants, 2011 à 2022',u:'',d:1,sens:'Valeur élevée : défavorable',src:'MTMD, rapports d\'accident 2011-2022 (outil Accidents de la route)',lay:'coll'},
+ {id:'collpi',th:'mob',t:'mun',nom:'Collisions impliquant un piéton',desc:'Pour 1 000 habitants, 2011 à 2022',u:'',d:1,sens:'Valeur élevée : défavorable',src:'MTMD, rapports d\'accident 2011-2022',lay:'coll'},
+ {id:'can',th:'env',t:'ad',nom:'Canopée et couvert végétal',desc:'Part de la superficie couverte',u:' %',d:1,sens:'Valeur élevée : favorable',src:'Verdissement 3-30-300 (C.A.R.T.O.S.), imagerie satellitaire 2023'},
+ {id:'ilot',th:'env',t:'ad',nom:'Logements situés dans un îlot de chaleur',desc:'Part des logements dont la température de surface dépasse d\'au moins 3 °C la moyenne du bâti régional',u:' %',d:1,sens:'Valeur élevée : défavorable',src:'Outil Îlots de chaleur (C.A.R.T.O.S.) : Landsat 8/9, composite estival; rôle d\'évaluation foncière 2026',lay:'ilots'},
+ {id:'panf',th:'env',t:'ad',nom:'Fréquence des pannes d\'électricité',desc:'Pannes localisées dans le secteur, pour 1 000 ménages, mai à décembre 2026',u:'',d:1,sens:'Valeur élevée : défavorable',src:'Hydro-Québec, données ouvertes reconstituées (outil Pannes, C.A.R.T.O.S.)',lay:'pannes'},
+ {id:'pannes',th:'env',t:'mun',nom:'Durée cumulée des pannes d\'électricité',desc:'Clients-heures sans courant par ménage, mai à décembre 2026',u:'',d:1,sens:'Valeur élevée : défavorable',src:'Hydro-Québec, données ouvertes reconstituées (outil Pannes, C.A.R.T.O.S.)',lay:'pannes'}
+];
+var GAPS={
+ pop:[['Population permanente et population saisonnière','Données municipales ou estimation de la population saisonnière (ISQ, MRC)']],
+ log:[['Ménages consacrant 50 % ou plus de leur revenu au logement','Statistique Canada, tableau personnalisé du recensement'],['Accessibilité financière et disponibilité des logements','SCHL (loyers, inoccupation : souvent non diffusés à cette échelle); données municipales']],
+ mob:[['Ménages sans véhicule ou avec un seul véhicule','Non couvert par le recensement : SAAQ (véhicules immatriculés) ou enquête Origine-Destination'],['Déplacements actifs','Recensement 2021, principal mode de transport pour se rendre au travail']],
+ env:[['Accès aux secteurs de fraîcheur','Cartographie INSPQ des îlots de chaleur et de fraîcheur; couches municipales'],['Risques environnementaux et naturels (zones inondables, glissements de terrain)','Couches de la MRC, du MELCCFP et du MRNF']]
+};
+var CMPL=['Val-David','MRC des Laurentides','Région des Laurentides','Québec'];
+var DCAT=DATA.dest_cats, DCOL=['#f2c14e','#ff8f7f','#6aa6e8','#5b54c0','#6EA165','#5fd0cf','#c38be0','#ffffff','#EB855D'];
+
+/* Chiffres clés */
+var K=DATA.key;
+$('kpis').innerHTML=[
+ ['hl',fmt(K.pop),'Population (2021)'],
+ ['',fmt(K.men),'Ménages privés (2021)'],
+ ['',fmt(K.sup,1)+'<small> km²</small>','Superficie'],
+ ['',fmt(K.a65)+'<small> %</small>','Personnes de 65 ans et plus'],
+ ['',fmt(K.logements_role),'Logements au rôle 2026']
+].map(function(t){return '<div class="tile '+t[0]+'"><b class="num">'+t[1]+'</b><span>'+t[2]+'</span></div>';}).join('');
+
+/* Carte */
+var map=L.map('map',{zoomControl:true,zoomSnap:.25});
+var ATTR='© Gouvernement du Québec · OpenStreetMap · Santé Québec Laurentides';
+var BASES={
+  carte:L.tileLayer('https://geoegl.msp.gouv.qc.ca/carto/tms/1.0.0/carte_gouv_qc_public@EPSG_3857/{z}/{x}/{-y}.png',{maxZoom:18,attribution:ATTR}),
+  ortho:L.tileLayer('https://geoegl.msp.gouv.qc.ca/carto/tms/1.0.0/orthos@EPSG_3857/{z}/{x}/{-y}.png',{maxZoom:19,attribution:ATTR})
+};
+var curBase=BASES.carte.addTo(map);
+map.createPane('pts');map.getPane('pts').style.zIndex=450;
+document.querySelectorAll('.base button').forEach(function(b){b.onclick=function(){
+  if(curBase){map.removeLayer(curBase);curBase=null;}
+  var k=b.getAttribute('data-b');if(BASES[k]){curBase=BASES[k].addTo(map);curBase.bringToBack();}
+  document.querySelectorAll('.base button').forEach(function(o){o.setAttribute('aria-pressed',o===b);});
+};});
+
+var cur=IND[0],sel=null,tip=$('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.display='block';
+  var px=e.originalEvent.clientX+14,py=e.originalEvent.clientY+14;
+  tip.style.left=Math.min(px,window.innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.min(py,window.innerHeight-tip.offsetHeight-8)+'px';}
+function hideTip(){tip.style.display='none';}
+function valTxt(I,v){
+  if(I.t==='cat'){ if(v==null) return 'n.d.'; return I.id==='dcomb'?combLabel(v):'Quintile '+v; }
+  return v==null?'n.d.':fmt(v,I.d)+I.u;
+}
+
+var adLayer=L.featureGroup().addTo(map);
+DATA.units.forEach(function(u){
+  u.poly=L.geoJSON(u.g,{style:{weight:1}}).addTo(adLayer);
+  u.poly.bindTooltip(String(u.n),{permanent:true,direction:'center',className:'lbl'});
+  u.poly.on('mousemove',function(e){
+    var v=u.v[cur.id];
+    showTip(e,'Secteur '+u.n+' <small>(AD '+u.id+')</small><b class="num">'+(cur.t==='mun'?'municipal':esc(valTxt(cur,v)))+'</b>'+esc(cur.nom)+'<br><small>Population : '+fmt(u.v.pop)+'</small>');
+  });
+  u.poly.on('mouseout',hideTip);
+  u.poly.on('click',function(){sel=(sel===u)?null:u;refresh(true);});
+});
+var muni=L.geoJSON(DATA.muni,{style:{fill:false,color:'#ffffff',weight:3,opacity:.95},interactive:false}).addTo(map);
+var muniHalo=L.geoJSON(DATA.muni,{style:{fill:false,color:'#070620',weight:6,opacity:.5},interactive:false}).addTo(map);
+muniHalo.bringToBack();
+map.fitBounds(muni.getBounds(),{padding:[16,16]});
+
+/* Couches complémentaires */
+var LAY={};
+LAY.dest={nom:'Destinations de proximité (MVC)',g:L.layerGroup()};
+DATA.dest.forEach(function(p){
+  var m=L.circleMarker([p[1],p[0]],{radius:5,weight:1.5,color:'#070620',fillColor:DCOL[p[2]],fillOpacity:1});
+  m.on('mousemove',function(e){showTip(e,'<b>'+esc(DCAT[p[2]])+'</b><small>Destination de l\'outil MVC (OpenStreetMap)</small>');});
+  m.on('mouseout',hideTip); m.addTo(LAY.dest.g);
+});
+LAY.neufs={nom:'Logements construits depuis 2016',g:L.layerGroup()};
+DATA.neufs.forEach(function(p){
+  var m=L.circleMarker([p[1],p[0]],{radius:clamp(2.5+Math.sqrt(p[2]),3,9),weight:1,color:'#070620',fillColor:'#f2c14e',fillOpacity:.9});
+  m.on('mousemove',function(e){showTip(e,'<b class="num">'+p[3]+'</b>'+fmt(p[2])+' logement'+(p[2]>1?'s':'')+'<br><small>Rôle d\'évaluation 2026</small>');});
+  m.on('mouseout',hideTip); m.addTo(LAY.neufs.g);
+});
+LAY.coll={nom:'Collisions 2011 à 2022 (grille de 1 km)',g:L.layerGroup()};
+var CMAX=Math.max.apply(null,DATA.acc.cells.map(function(c){return c.tot;}));
+DATA.acc.cells.forEach(function(c){
+  var masked=c.tot<0;
+  var pg=L.polygon(c.r.map(function(x){return [x[1],x[0]];}),{weight:.8,color:'#070620',
+    fillColor:masked?'#8b8fc4':lerp('#f2c14e','#e85428',Math.sqrt(c.tot/CMAX)),fillOpacity:masked?.25:.75});
+  pg.on('mousemove',function(e){showTip(e,'Cellule de 1 km<b class="num">'+(masked?'moins de 5':fmt(c.tot))+'</b>collisions, toutes gravités<br><small>Avec blessés : '+(c.bl<0?'moins de 5':fmt(c.bl))+' · piétons ou cyclistes : '+(c.pc<0?'moins de 5':fmt(c.pc))+'</small>');});
+  pg.on('mouseout',hideTip); pg.addTo(LAY.coll.g);
+});
+LAY.ilots={nom:'Immeubles selon la chaleur de surface',g:L.layerGroup()};
+var ilR=L.canvas({padding:.5,pane:'pts'});
+function ilCol(e){return e>=3?'#f03b20':e>=2?'#fd8d3c':e>=1?'#fed976':'#6aa6d8';}
+DATA.ilots.pts.sort(function(a,b){return a[2]-b[2];}).forEach(function(p){
+  var hot=p[2]>=1, m=L.circleMarker([p[1],p[0]],{renderer:ilR,radius:hot?4:2.2,weight:hot?1:0,color:'#070620',fillColor:ilCol(p[2]),fillOpacity:hot?1:.55});
+  m.on('mousemove',function(e){showTip(e,'Immeuble résidentiel<b class="num">'+(p[2]>0?'+':'')+fmt(p[2],1)+' °C</b>écart à la moyenne du bâti régional ('+fmt(DATA.ilots.ref,1)+' °C)<br><small>Température de surface, Landsat 8/9</small>');});
+  m.on('mouseout',hideTip); m.addTo(LAY.ilots.g);
+});
+LAY.pannes={nom:'Pannes d\'électricité (mai à décembre 2026)',g:L.layerGroup()};
+var PCAUSE=['Non précisée','Bris d\'équipement','Végétation','Accident ou incident','Conditions météo','Animaux'];
+function pDur(h){return h<4?'#fde0c5':h<8?'#f2c14e':h<24?'#fd8d3c':'#e85428';}
+DATA.pannes.pts.slice().sort(function(a,b){return b[2]-a[2];}).forEach(function(p){
+  var m=L.circleMarker([p[1],p[0]],{pane:'pts',radius:clamp(3+2.2*Math.sqrt(p[2])/3,4,24),weight:1.2,color:'#070620',fillColor:pDur(p[3]),fillOpacity:.85});
+  m.on('mousemove',function(e){showTip(e,'Panne, secteur '+p[5]+'<b class="num">'+fmt(p[2])+' client'+(p[2]>1?'s':'')+'</b>Durée estimée : '+fmt(p[3],1)+' h<br><small>Cause : '+PCAUSE[p[4]]+'</small>');});
+  m.on('mouseout',hideTip); m.addTo(LAY.pannes.g);
+});
+LAY.inter={nom:'Ligne régionale L\'Inter des Laurentides',g:L.layerGroup()};
+DATA.inter.forEach(function(l){
+  L.polyline(l.map(function(x){return [x[1],x[0]];}),{color:'#070620',weight:7,opacity:.6,interactive:false}).addTo(LAY.inter.g);
+  var pl=L.polyline(l.map(function(x){return [x[1],x[0]];}),{color:'#5fd0cf',weight:4,dashArray:'8 6'});
+  pl.on('mousemove',function(e){showTip(e,'<b>L\'Inter des Laurentides</b><small>Tracé de la ligne (pas d\'arrêt répertorié dans les données ouvertes à Val-David)</small>');});
+  pl.on('mouseout',hideTip); pl.addTo(LAY.inter.g);
+});
+$('layers').innerHTML+=Object.keys(LAY).map(function(k){return '<label><input type="checkbox" data-l="'+k+'"> '+LAY[k].nom+'</label>';}).join('');
+function setLayer(k,on){var c=document.querySelector('[data-l="'+k+'"]');if(c)c.checked=on;
+  if(on){LAY[k].g.addTo(map);}else{map.removeLayer(LAY[k].g);} }
+document.querySelectorAll('[data-l]').forEach(function(c){c.onchange=function(){setLayer(c.getAttribute('data-l'),c.checked);};});
+var autoLay=null;
+
+/* Échelle de couleurs */
+function range(I){var a=DATA.units.map(function(u){return u.v[I.id];}).filter(function(v){return v!=null;});
+  return {min:Math.min.apply(null,a),max:Math.max.apply(null,a)};}
+function colorOf(I,v){
+  if(v==null) return null;
+  if(I.id==='dmat') return QMAT[v]; if(I.id==='dsoc') return QSOC[v]; if(I.id==='dcomb') return IQ[v];
+  var r=range(I); return rampT(r.max===r.min?.5:(v-r.min)/(r.max-r.min));
+}
+function paint(){
+  DATA.units.forEach(function(u){
+    var on=(sel===u),v=u.v[cur.id],c=cur.t==='mun'?null:colorOf(cur,v);
+    u.poly.setStyle(c==null?{fillColor:'#8b8fc4',fillOpacity:.12,color:on?css('--warn'):'#ffffff',weight:on?4:1,opacity:.8}
+      :{fillColor:c,fillOpacity:.72,color:on?css('--warn'):'#070620',weight:on?4:1,opacity:1});
+    if(on) u.poly.bringToFront();
+  });
+  muni.bringToFront();
+  var mo=$('munonly');
+  if(cur.t==='mun'){mo.style.display='block';mo.innerHTML='<b>Indicateur municipal :</b> Val-David, <span class="num">'+esc(valTxt(cur,DATA.cmp[cur.id][0]))+'</span>. Pas de valeur par secteur pour l\'instant.';}
+  else mo.style.display='none';
+}
+function legend(){
+  $('lgT').textContent=cur.nom;
+  $('lgS').textContent=cur.desc+(cur.sens?'. '+cur.sens+'.':'.');
+  var h='';
+  if(cur.id==='dmat'||cur.id==='dsoc'){var P=cur.id==='dmat'?QMAT:QSOC;
+    h='<div class="cats">'+[1,2,3,4,5].map(function(q){return '<span><i class="chip" style="background:'+P[q]+'"></i>Quintile '+QLAB[q]+'</span>';}).join('')+'</div>';}
+  else if(cur.id==='dcomb'){
+    var used={};DATA.units.forEach(function(u){used[u.v.dcomb]=1;});
+    h='<div class="cats">'+COMB.map(function(c){return '<span style="opacity:'+(used[c.k]?1:.45)+'"><i class="chip" style="background:'+IQ[c.k]+'"></i>'+c.l+'</span>';}).join('')+'</div><div class="hint" style="margin-top:.3rem">Catégories grisées : absentes de Val-David.</div>';}
+  else if(cur.t==='mun'){h='<div class="hint">Indicateur disponible à l\'échelle municipale seulement. Voir la comparaison territoriale.</div>';}
+  else{var r=range(cur);
+    h='<div class="grad" style="background:linear-gradient(90deg,'+RAMP.join(',')+')"></div><div class="gradl num"><span>'+fmt(r.min,cur.d)+cur.u+'</span><span>'+fmt(r.max,cur.d)+cur.u+'</span></div><div class="hint" style="margin-top:.2rem">Échelle étirée entre le minimum et le maximum des 8 secteurs.</div>';}
+  if(cur.id==='panf'||cur.id==='pannes') h+='<div class="hint" style="margin-top:.45rem">Couche des pannes : taille selon le nombre de clients touchés; couleur selon la durée estimée</div><div class="cats" style="margin-top:.2rem">'+
+    [['#fde0c5','moins de 4 h'],['#f2c14e','4 à 8 h'],['#fd8d3c','8 à 24 h'],['#e85428','24 h ou plus']].map(function(c){return '<span><i class="chip" style="background:'+c[0]+';border-radius:50%"></i>'+c[1]+'</span>';}).join('')+'</div>';
+  if(cur.id==='ilot') h+='<div class="hint" style="margin-top:.45rem">Couche des immeubles : écart de température de surface</div><div class="cats" style="margin-top:.2rem">'+
+    [['#6aa6d8','moins de +1 °C'],['#fed976','+1 à +2 °C'],['#fd8d3c','+2 à +3 °C'],['#f03b20','+3 °C ou plus (îlot)']].map(function(c){return '<span><i class="chip" style="background:'+c[0]+';border-radius:50%"></i>'+c[1]+'</span>';}).join('')+'</div>';
+  $('lgB').innerHTML=h;
+}
+function profile(){
+  var list=IND.filter(function(I){return I.th===cur.th;});
+  $('pT').textContent=sel?'Secteur '+sel.n:'Ensemble de Val-David';
+  $('pS').textContent=sel?'AD '+sel.id+' · '+fmt(sel.v.pop)+' habitants · '+fmt(sel.men)+' ménages':'Valeurs municipales. Cliquer un secteur sur la carte ou dans le graphique.';
+  $('bReset').hidden=!sel;
+  $('pRows').innerHTML=list.map(function(I){
+    var v=sel?(I.t==='mun'?null:sel.v[I.id]):(I.t==='cat'?null:DATA.cmp[I.id]?DATA.cmp[I.id][0]:null);
+    var txt;
+    if(I.t==='cat'&&!sel){var cnt={};DATA.units.forEach(function(u){var k=u.v[I.id];cnt[k]=(cnt[k]||0)+u.v.pop;});
+      txt=I.id==='dcomb'?'voir carte':(I.id==='dmat'?'Q5 : ':'Q5 : ')+(I.id==='dcomb'?'':fmt(DATA.cmp[I.id][0])+' % de la pop.');}
+    else if(sel&&I.t==='mun') txt='municipal';
+    else txt=valTxt(I,v);
+    var chip=(I.t==='cat'&&sel)?'<i class="chip" style="background:'+colorOf(I,v)+'"></i>':'';
+    var sub=sel&&I.t==='ad'?'<div class="sub">Val-David : '+esc(valTxt(I,DATA.cmp[I.id][0]))+'</div>':'';
+    return '<div class="row"><div class="top"><span>'+I.nom+'</span><b class="num">'+chip+esc(txt)+'</b></div>'+sub+'</div>';
+  }).join('');
+}
+function menus(){
+  $('tabs').innerHTML=THEMES.map(function(T){return '<button role="tab" data-t="'+T.id+'" aria-selected="'+(T.id===cur.th)+'">'+T.nom+'</button>';}).join('');
+  $('inds').innerHTML=IND.filter(function(I){return I.th===cur.th;}).map(function(I){
+    return '<button class="ind" data-i="'+I.id+'" aria-pressed="'+(I===cur)+'"><b>'+I.nom+(I.t==='mun'?'<span class="tag">municipal</span>':'')+'</b><small>'+I.desc+'</small></button>';}).join('')+
+    (GAPS[cur.th]||[]).map(function(g){return '<div class="gap"><i>À compléter</i><b>'+g[0]+'</b></div>';}).join('');
+}
+function charts(){
+  var vb=$('c1');vb.className='vb';
+  $('c1T').textContent='Valeur par secteur';
+  if(cur.t==='mun'){vb.innerHTML='<div class="hb" style="grid-column:1/-1"><div class="na">Indicateur municipal : aucune valeur par secteur n\'est disponible pour l\'instant.</div></div>';}
+  else if(cur.t==='cat'){vb.className='vb cat';
+    $('c1T').textContent=cur.id==='dcomb'?'Catégorie par secteur':'Quintile par secteur';
+    vb.innerHTML=DATA.units.map(function(u){var v=u.v[cur.id];
+      return '<button data-u="'+u.n+'" aria-pressed="'+(sel===u)+'" title="'+esc(valTxt(cur,v))+'"><span class="n num">'+(cur.id==='dcomb'?'M'+u.v.dmat+' S'+u.v.dsoc:'Q'+v)+'</span><span class="bar" style="background:'+colorOf(cur,v)+'"></span><span class="x num">'+u.n+'</span></button>';}).join('');}
+  else{
+    var r=range(cur),mx=Math.max(r.max,DATA.cmp[cur.id]?DATA.cmp[cur.id][0]||0:0)||1;
+    var ref=DATA.cmp[cur.id]?DATA.cmp[cur.id][0]:null;
+    vb.innerHTML=DATA.units.map(function(u){var v=u.v[cur.id];
+      return '<button data-u="'+u.n+'" aria-pressed="'+(sel===u)+'" title="Secteur '+u.n+' : '+esc(valTxt(cur,v))+'"><span class="n num">'+fmt(v,cur.d)+'</span><span class="bar" style="height:'+(v==null?0:72*Math.max(0,v)/mx)+'%;background:'+(colorOf(cur,v)||'transparent')+'"></span><span class="x num">'+u.n+'</span></button>';}).join('')+
+      (ref!=null&&ref>=0?'<div class="ref"><span>Val-David '+fmt(ref,cur.d)+'</span></div>':'');
+    var rf=vb.querySelector('.ref'); if(rf){var btn=vb.querySelector('button'),H=btn.clientHeight,xh=btn.querySelector('.x').offsetHeight;
+      rf.style.bottom=(xh+0.72*H*Math.max(0,ref)/mx)+'px';}
+  }
+  /* Comparaison territoriale */
+  var c=DATA.cmp[cur.id];
+  if(cur.id==='dmat'||cur.id==='dsoc'){$('c2S').textContent='Part de la population vivant dans un secteur du quintile 5 (régional)';}
+  else $('c2S').textContent=cur.desc;
+  if(!c){$('c2').innerHTML='<div class="na">'+(cur.id==='dcomb'?'Voir les dimensions matérielle et sociale pour la comparaison.':'Comparaison non disponible.')+'</div>';return;}
+  var u=(cur.id==='dmat'||cur.id==='dsoc')?' %':cur.u, d=(cur.id==='dmat'||cur.id==='dsoc')?1:cur.d;
+  var m=Math.max.apply(null,c.filter(function(x){return x!=null;}))*1.08||1;
+  $('c2').innerHTML=CMPL.map(function(n,j){var x=c[j];
+    if(x==null) return '<div class="r nd"><span>'+n+'</span><i style="width:0"></i><b>'+(j===3?'à compléter':'n.d.')+'</b></div>';
+    return '<div class="r'+(j===0?' me':'')+'"><span>'+n+'</span><i style="width:'+(100*Math.max(0,x)/m)+'%"></i><b class="num">'+fmt(x,d)+u+'</b></div>';}).join('');
+}
+function refresh(keepLay){
+  menus();legend();paint();profile();charts();
+  if(!keepLay){ if(autoLay&&autoLay!==cur.lay) setLayer(autoLay,false); autoLay=cur.lay||null; if(autoLay) setLayer(autoLay,true); }
+}
+$('tabs').onclick=function(e){var b=e.target.closest('button');if(!b)return;cur=IND.filter(function(I){return I.th===b.getAttribute('data-t');})[0];refresh();};
+$('inds').onclick=function(e){var b=e.target.closest('button');if(!b)return;cur=IND.filter(function(I){return I.id===b.getAttribute('data-i');})[0];refresh();};
+$('c1').onclick=function(e){var b=e.target.closest('button[data-u]');if(!b)return;var u=DATA.units[+b.getAttribute('data-u')-1];sel=(sel===u)?null:u;refresh(true);};
+$('bReset').onclick=function(){sel=null;refresh(true);};
+
+/* Tableaux de la méthodo */
+$('srcTable').innerHTML+=IND.map(function(I){return '<tr><td>'+I.nom+'</td><td class="t">'+(I.t==='mun'?'Municipalité':'Secteur (AD)')+'</td><td>'+I.src+'</td></tr>';}).join('');
+$('gapTable').innerHTML+=Object.keys(GAPS).map(function(k){return GAPS[k].map(function(g){return '<tr><td>'+g[0]+'</td><td>'+g[1]+'</td></tr>';}).join('');}).join('')+
+  '<tr><td>Comparaison avec l\'ensemble du Québec</td><td>Recensement 2021 et sources provinciales correspondantes</td></tr>';
+
+/* Outils */
+var fs=1;function setFs(k){fs=clamp(k,.85,1.4);document.documentElement.style.setProperty('--fsk',fs);setTimeout(function(){map.invalidateSize();charts();},60);}
+$('bMinus').onclick=function(){setFs(fs-.1);};$('bPlus').onclick=function(){setFs(fs+.1);};
+$('bPanel').onclick=function(){document.body.classList.toggle('panel-off');setTimeout(function(){map.invalidateSize();charts();},60);};
+function openM(){$('pop').classList.add('on');}
+$('bMeth').onclick=openM;$('bMeth2').onclick=openM;
+$('bClose').onclick=function(){$('pop').classList.remove('on');};
+$('pop').onclick=function(e){if(e.target===$('pop'))$('pop').classList.remove('on');};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('pop').classList.remove('on');});
+function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none';},2800);}
+$('bExp').onclick=function(){
+  var gj={type:'FeatureCollection',name:'val_david_secteurs_indicateurs',features:DATA.units.map(function(u){
+    var pr={secteur:u.n,adidu:u.id};IND.forEach(function(I){if(I.t!=='mun')pr[I.id]=u.v[I.id];});
+    pr.dcomb=combLabel(u.v.dcomb);
+    return {type:'Feature',properties:pr,geometry:u.g};})};
+  var txt=JSON.stringify(gj);
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/geo+json'}));a.download='val_david_secteurs.geojson';document.body.appendChild(a);a.click();a.remove();}catch(e){}
+  try{navigator.clipboard.writeText(txt).then(function(){toast('GeoJSON des secteurs copié dans le presse-papiers');},function(){toast('Export lancé');});}catch(e){toast('Export lancé');}
+};
+window.addEventListener('resize',function(){map.invalidateSize();charts();});
+refresh();
+})();
+</script>
+</body>
+</html>
