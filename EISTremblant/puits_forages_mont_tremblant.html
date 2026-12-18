@@ -269,7 +269,6 @@ header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 1
     <div class="spacer"></div>
     <div class="tools">
       <select id="f-mode" title="Couleur des points">
-        <option value="dm">Épaisseur des dépôts meubles</option>
         <option value="prof">Profondeur du puits</option>
         <option value="dec">Décennie de forage</option>
       </select>
@@ -308,8 +307,8 @@ header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 1
       <div class="stat-sub" id="stat-sub"></div>
       <div class="mu-kpis">
         <div class="kpi"><div class="k mono" id="k-prof">–</div><div class="l">Profondeur médiane</div></div>
-        <div class="kpi"><div class="k mono" id="k-dm">–</div><div class="l">Dépôts meubles (médiane)</div></div>
-        <div class="kpi"><div class="k mono" id="k-mince">–</div><div class="l">Roc à moins de 3 m</div></div>
+        <div class="kpi"><div class="k mono" id="k-dm">–</div><div class="l">Moins de 30 m</div></div>
+        <div class="kpi"><div class="k mono" id="k-mince">–</div><div class="l">100 m ou plus</div></div>
       </div>
 
       <hr class="divider">
@@ -370,12 +369,12 @@ header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 1
     années 1960, puis en vertu du Règlement sur le captage des eaux souterraines et du Règlement
     sur le prélèvement des eaux et leur protection. Seuls les puits situés dans les limites de
     Mont-Tremblant sont retenus. Les noms et adresses des propriétaires ne sont pas repris.</p>
-    <p><strong>Épaisseur des dépôts meubles.</strong> Elle correspond à la somme des couches
-    décrites au rapport de forage au-dessus de la première couche de roc (roc, granite et gneiss,
-    etc.). Une mince couverture de dépôts meubles au-dessus du roc protège moins l'aquifère contre
-    l'infiltration de contaminants provenant de la surface (installations septiques, épandages,
-    sels de voirie). Il s'agit d'un repère indicatif et non d'un indice de vulnérabilité au sens
-    réglementaire.</p>
+    <p><strong>Profondeur du puits.</strong> Profondeur totale déclarée au rapport de forage.
+    Un puits peu profond capte une eau plus proche de la surface, donc plus exposée aux contaminants
+    qui s'y infiltrent (bactéries, nitrates provenant d'installations septiques ou d'épandages).
+    Un puits profond foré dans le roc est mieux protégé contre ces sources, mais son eau peut contenir
+    davantage de substances d'origine naturelle, comme l'arsenic, le manganèse, l'uranium ou les
+    fluorures. La profondeur est un repère : elle ne renseigne pas sur la qualité de l'eau d'un puits donné.</p>
     <p><strong>Périmètres d'urbanisation.</strong> Contours de la MRC des Laurentides (Saint-Jovite,
     Village, Tremblant). Les puits situés hors de ces périmètres desservent surtout des résidences
     non raccordées à un réseau d'aqueduc.</p>
@@ -427,17 +426,12 @@ function defCol(k,v){var c=DEF[k].c;for(var i=0;i<c.length;i++){
 
 /* Classes des points */
 var MODES={
- dm:{t:'Épaisseur des dépôts meubles au-dessus du roc',idx:7,c:[
-   [function(v){return v!=null&&v<1;},'#d7301f','Moins de 1 m'],
-   [function(v){return v!=null&&v>=1&&v<3;},'#fc8d59','1 à 3 m'],
-   [function(v){return v!=null&&v>=3&&v<10;},'#fdd49e','3 à 10 m'],
-   [function(v){return v!=null&&v>=10;},'#2b8cbe','10 m ou plus'],
-   [function(v){return v==null;},'#9a9a9a','Roc non atteint ou non décrit']]},
  prof:{t:'Profondeur totale du puits',idx:3,c:[
-   [function(v){return v!=null&&v<30;},'#c6dbef','Moins de 30 m'],
-   [function(v){return v>=30&&v<60;},'#6baed6','30 à 60 m'],
-   [function(v){return v>=60&&v<100;},'#2171b5','60 à 100 m'],
-   [function(v){return v>=100;},'#08306b','100 m ou plus'],
+   [function(v){return v!=null&&v<30;},'#d7301f','Moins de 30 m'],
+   [function(v){return v>=30&&v<60;},'#fc8d59','30 à 60 m'],
+   [function(v){return v>=60&&v<100;},'#fdd49e','60 à 100 m'],
+   [function(v){return v>=100&&v<150;},'#6baed6','100 à 150 m'],
+   [function(v){return v>=150;},'#08519c','150 m ou plus'],
    [function(v){return v==null;},'#9a9a9a','Non précisée']]},
  dec:{t:'Décennie de forage',idx:2,c:[
    [function(v){return v!=null&&v<1990;},'#fde725','Avant 1990'],
@@ -490,7 +484,6 @@ function popup(w){
   function r(k,v){return '<tr><td>'+k+'</td><td>'+v+'</td></tr>';}
   return '<div class="pop"><h4>Puits foré'+(w[2]?' en '+w[2]:'')+'</h4><table>'+
     r('Profondeur',w[3]!=null?fmt(w[3],1)+' m':'–')+
-    r('Dépôts meubles',w[7]!=null?fmt(w[7],1)+' m au-dessus du roc':'roc non atteint ou non décrit')+
     r('Tubage',w[4]!=null?fmt(w[4],1)+' m':'–')+
     r('Niveau statique',w[5]?w[5]+' m':'–')+
     r('Débit à l\'essai',w[6]!=null?fmt(w[6],1)+' L/min':'–')+
@@ -503,7 +496,7 @@ function popup(w){
 }
 
 /* ── État et rendu ───────────────────────────────────────────────────── */
-var mode='dm',zone=0,y0=1960,y1=2026;
+var mode='prof',zone=0,y0=1960,y1=2026;
 function visible(w){
   if(zone===1&&w[9])return false;
   if(zone===2&&!w[9])return false;
@@ -523,10 +516,10 @@ function render(){
   document.getElementById('stat-sub').innerHTML=shown.length?fmt(hors)+' hors des périmètres d\'urbanisation ('+
     fmt(100*hors/shown.length)+' %)':'';
   var pr=med(shown.map(function(w){return w[3];}).filter(function(v){return v!=null;}));
-  var dmv=shown.map(function(w){return w[7];}).filter(function(v){return v!=null;});
+  var pv=shown.map(function(w){return w[3];}).filter(function(v){return v!=null;});
   document.getElementById('k-prof').textContent=pr==null?'–':fmt(pr)+' m';
-  document.getElementById('k-dm').textContent=dmv.length?fmt(med(dmv),1)+' m':'–';
-  document.getElementById('k-mince').textContent=dmv.length?fmt(100*dmv.filter(function(v){return v<3;}).length/dmv.length)+' %':'–';
+  document.getElementById('k-dm').textContent=pv.length?fmt(100*pv.filter(function(v){return v<30;}).length/pv.length)+' %':'–';
+  document.getElementById('k-mince').textContent=pv.length?fmt(100*pv.filter(function(v){return v>=100;}).length/pv.length)+' %':'–';
   /* répartition */
   document.getElementById('dist-title').textContent=M.t;
   var mx=Math.max.apply(null,n.concat([1]));
