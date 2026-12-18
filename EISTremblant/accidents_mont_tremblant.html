@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Accidents de la route à Mont-Tremblant : bilan territorial agrégé · Santé Québec Laurentides</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;900&family=JetBrains+Mono:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  --navy:#140C74;--teal:#21AEAD;--blue:#0482D3;--white:#FFFFFF;
+  --teal-d:#178f8e;--teal-l:#5fd0cf;--blue-d:#0366a6;--blue-l:#6aa6e8;--indigo:#5b54c0;
+  --bg:#070620;--bg2:#0b0930;--panel:#11103e;--panel2:#181a52;
+  --line:#2a2870;--line2:#1d1b50;
+  --ink:#eef0fb;--ink2:#c4c8ea;--muted:#8b8fc4;
+  --accent:var(--teal);--accent2:var(--blue);
+  --fs:1rem;
+  --d1:#8b8fc4;--d2:#0482D3;--d3:#21AEAD;--d4:#f0a030;--d5:#e85428;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Source Sans 3",system-ui,sans-serif;font-size:var(--fs);
+  background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow:hidden}
+.mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+a{color:var(--teal)}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 16px;
+  background:linear-gradient(100deg,var(--bg2) 0%,#161354 60%,#1c2a8a 100%);
+  border-bottom:1px solid var(--line);z-index:1200}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.mark{width:36px;height:36px;border-radius:9px;flex:0 0 auto;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,var(--teal),var(--navy) 75%);
+  box-shadow:0 0 0 1px #21aead33,inset 0 0 14px #00000040}
+.mark svg{width:18px;height:18px}
+.title h1{font-size:1.1rem;font-weight:700;line-height:1.15}
+.title h1 span{color:var(--teal)}
+.title p{font-size:.74rem;color:var(--ink2);font-weight:400;margin-top:1px}
+.spacer{flex:1 1 auto}
+.tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tools select{appearance:none;background:var(--panel2);color:var(--ink);
+  border:1px solid var(--line);border-radius:8px;padding:5px 10px;
+  font:inherit;font-size:.83rem;font-weight:600;cursor:pointer}
+.tools select:focus{outline:none;border-color:var(--teal)}
+.badge{font-size:.68rem;font-weight:700;letter-spacing:.4px;padding:3px 9px;
+  border-radius:999px;background:#21aead1f;color:var(--teal);
+  border:1px solid #21aead40;white-space:nowrap}
+.badge-danger{background:#e8542820;color:var(--d5);border-color:#e8542840}
+.fontctl{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fontctl button{background:transparent;border:0;color:var(--ink2);cursor:pointer;
+  width:28px;height:28px;font:inherit;font-weight:700}
+.fontctl button:hover{background:#ffffff14;color:var(--ink)}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink2);
+  border-radius:8px;padding:5px 11px;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--teal);color:var(--ink)}
+.btn.active{border-color:var(--teal);color:var(--teal);background:#21aead18}
+/* Main */
+.main{position:relative;display:grid;grid-template-columns:330px 1fr;min-height:0;
+  transition:grid-template-columns .3s ease}
+.main.collapsed{grid-template-columns:0 1fr}
+.panel{width:330px;background:var(--panel);border-right:1px solid var(--line);
+  overflow-y:auto;padding:14px 14px 24px;scrollbar-width:thin;
+  scrollbar-color:var(--line) transparent;transition:transform .3s ease}
+.panel::-webkit-scrollbar{width:6px}
+.panel::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+.main.collapsed .panel{transform:translateX(-100%)}
+#map{height:100%;width:100%;background:var(--bg);outline:none}
+.leaflet-control-zoom a{background:var(--panel)!important;color:var(--ink)!important;
+  border-color:var(--line)!important}
+.leaflet-control-attribution{background:#070620cc!important;color:var(--muted)!important;
+  font-size:10px}
+.leaflet-control-attribution a{color:var(--teal)!important}
+#panel-toggle{position:absolute;top:50%;left:330px;transform:translateY(-50%);z-index:700;
+  background:var(--panel);border:1px solid var(--line);border-left:0;color:var(--ink2);
+  width:17px;height:48px;border-radius:0 7px 7px 0;cursor:pointer;font-size:10px;
+  display:flex;align-items:center;justify-content:center;transition:left .3s ease}
+#panel-toggle.shifted{left:0;border-left:1px solid var(--line);border-right:0;
+  border-radius:7px 0 0 7px}
+#panel-toggle:hover{color:var(--ink);background:var(--panel2)}
+/* Panneau */
+.sec-label{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--teal);font-weight:700;margin:12px 0 7px}
+.stat-big{display:flex;align-items:baseline;gap:5px;margin-bottom:3px}
+.stat-big .num{font-family:"JetBrains Mono";font-size:2.6rem;font-weight:900;
+  line-height:1;color:var(--white)}
+.stat-big .unit{font-size:.82rem;color:var(--ink2)}
+.stat-sub{font-size:.77rem;color:var(--muted);margin-bottom:12px}
+.grav-bar{margin-bottom:6px}
+.gb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.gb-label{display:flex;align-items:center;gap:6px;font-size:.77rem;color:var(--ink2)}
+.gb-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.gb-count{font-family:"JetBrains Mono";font-size:.77rem;color:var(--ink2)}
+.gb-bg{height:5px;background:var(--line2);border-radius:3px;overflow:hidden}
+.gb-fill{height:100%;border-radius:3px;transition:width .4s ease}
+/* Comparaison périodes */
+.period-row{display:flex;align-items:center;justify-content:space-between;
+  padding:5px 9px;border-radius:8px;margin-bottom:4px;
+  background:var(--panel2);border:1px solid var(--line2);font-size:.78rem}
+.period-row .pr-name{color:var(--ink2)}
+.period-row .pr-val{font-family:"JetBrains Mono";font-weight:700;color:var(--ink)}
+/* Profil point */
+#pt-empty{text-align:center;padding:24px 12px;color:var(--muted)}
+#pt-empty .ic{font-size:26px;margin-bottom:7px}
+#pt-empty p{font-size:.79rem;line-height:1.5}
+#pt-profil{display:none}
+.pt-grav{display:inline-flex;align-items:center;gap:5px;font-size:.79rem;font-weight:700;
+  padding:4px 10px;border-radius:999px;margin-bottom:9px;border:1px solid transparent}
+.pt-row{margin-bottom:7px}
+.pt-row .lb{font-size:.69rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.pt-row .vl{font-size:.88rem;color:var(--ink);margin-top:1px}
+.divider{border:0;border-top:1px solid var(--line2);margin:12px 0}
+/* Légende */
+#legend{position:absolute;bottom:28px;right:20px;z-index:600;background:var(--panel);
+  backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:11px;
+  padding:11px 14px;min-width:170px;max-width:210px}
+.legend-title{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
+  color:var(--muted);margin-bottom:7px}
+.lg-bar{height:9px;border-radius:5px;margin-bottom:4px;
+  background:linear-gradient(to right,#140C74,#0482D3,#21AEAD,#f0a030,#e85428)}
+.lg-labels{display:flex;justify-content:space-between;font-size:.67rem;color:var(--muted)}
+.lg-pt-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;
+  font-size:.75rem;color:var(--ink2)}
+.lg-circle{border-radius:50%;flex:0 0 auto;border:1px solid #ffffff44}
+/* Méthodo */
+#methodo{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:600}
+#methodo-btn{background:var(--panel);border:1px solid var(--line);color:var(--ink2);
+  padding:5px 13px;border-radius:999px;font:inherit;font-size:.73rem;cursor:pointer;
+  backdrop-filter:blur(8px)}
+#methodo-btn:hover{color:var(--ink);border-color:var(--teal)}
+#methodo-content{display:none;position:absolute;bottom:38px;left:50%;
+  transform:translateX(-50%);width:min(580px,92vw);background:var(--panel);
+  border:1px solid var(--line);border-radius:13px;padding:16px 18px;
+  font-size:.79rem;line-height:1.6;color:var(--ink2);box-shadow:0 12px 40px #0009}
+#methodo-content.show{display:block}
+#methodo-content h4{color:var(--ink);font-size:.88rem;margin-bottom:6px}
+.formula{background:var(--panel2);padding:6px 10px;border-radius:7px;margin:6px 0;
+  font-family:"JetBrains Mono";font-size:.74rem;color:var(--teal)}
+.warn-box{background:#f0a03015;border:1px solid #f0a03040;border-radius:7px;
+  padding:7px 10px;margin:8px 0;font-size:.76rem;color:#f0c060;line-height:1.5}
+.src{margin-top:10px;font-size:.69rem;color:var(--muted);line-height:1.5;
+  border-top:1px solid var(--line2);padding-top:9px}
+/* Tooltip */
+.muni-tooltip{background:var(--panel2)!important;border:1px solid var(--line)!important;
+  color:var(--ink)!important;border-radius:9px!important;padding:8px 12px!important;
+  font-family:"Source Sans 3"!important;font-size:.78rem!important;
+  box-shadow:0 6px 20px #0007!important}
+.muni-tooltip .tt-nom{font-weight:700;font-size:.86rem}
+.muni-tooltip .tt-sub{color:var(--muted);font-size:.71rem}
+.leaflet-tooltip-top:before,.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{border-color:transparent!important}
+
+/* Segmented control (vues) */
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;border:0;border-right:1px solid var(--line);color:var(--ink2);
+  font:inherit;font-size:.79rem;font-weight:600;padding:5px 9px;cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:#ffffff10;color:var(--ink)}
+.seg button.on{background:#21aead18;color:var(--teal)}
+/* Menu d'export */
+.exp-wrap{position:relative}
+#exp-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:1300;
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:6px;
+  min-width:272px;box-shadow:0 12px 40px #0009}
+#exp-menu.show{display:block}
+#exp-menu button{display:block;width:100%;text-align:left;background:transparent;border:0;
+  color:var(--ink2);font:inherit;font-size:.78rem;padding:7px 9px;border-radius:7px;cursor:pointer}
+#exp-menu button:hover{background:var(--panel2);color:var(--ink)}
+#exp-menu .exp-cat{font-size:.63rem;text-transform:uppercase;letter-spacing:.12em;color:var(--teal);
+  font-weight:700;padding:6px 9px 3px}
+#exp-menu .exp-sep{border-top:1px solid var(--line2);margin:4px 0}
+/* Liste des municipalites */
+.muni-tools{display:flex;gap:6px;margin-bottom:8px}
+.muni-tools input,.muni-tools select{flex:1 1 0;min-width:0;background:var(--panel2);color:var(--ink);
+  border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:.75rem}
+.muni-tools input:focus,.muni-tools select:focus{outline:none;border-color:var(--teal)}
+#muni-list{max-height:290px;overflow-y:auto;padding-right:3px;scrollbar-width:thin;
+  scrollbar-color:var(--line) transparent}
+#muni-list::-webkit-scrollbar{width:6px}
+#muni-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+.mrow{padding:6px 8px;border-radius:8px;cursor:pointer;margin-bottom:3px;border:1px solid transparent}
+.mrow:hover{background:var(--panel2)}
+.mrow.sel{border-color:var(--teal);background:#21aead14}
+.mrow-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mrow-nom{font-size:.79rem;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow-n{font-family:"JetBrains Mono";font-size:.79rem;font-weight:700;color:var(--white);flex:0 0 auto}
+.mrow-sub{display:flex;gap:10px;font-size:.68rem;color:var(--muted);margin-top:1px}
+.mrow-sub b{font-family:"JetBrains Mono";font-weight:600;color:var(--ink2)}
+.mrow-bar{height:3px;background:var(--line2);border-radius:3px;margin-top:4px;overflow:hidden}
+.mrow-bar i{display:block;height:100%;background:var(--teal);border-radius:3px}
+.muni-note{font-size:.68rem;color:var(--muted);margin-top:6px;line-height:1.45}
+/* Profil municipal */
+#mu-empty{text-align:center;padding:18px 12px;color:var(--muted)}
+#mu-empty .ic{font-size:24px;margin-bottom:6px}
+#mu-empty p{font-size:.78rem;line-height:1.5}
+#mu-profil{display:none}
+.mu-nom{font-size:1rem;font-weight:700;color:var(--white);line-height:1.2}
+.mu-mrc{font-size:.72rem;color:var(--muted);margin-bottom:2px}
+.mu-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:9px 0 4px}
+.kpi{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:7px 6px;text-align:center}
+.kpi .k{font-family:"JetBrains Mono";font-size:1.15rem;font-weight:700;color:var(--white);line-height:1.1}
+.kpi .l{font-size:.61rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:3px}
+.mu-acts{display:flex;gap:6px;margin-top:9px}
+.mu-acts .btn{flex:1 1 0}
+.btn-wide{width:100%;margin-top:8px}
+/* Legende choroplethe */
+#leg-muni{display:none}
+.lg-sq{width:15px;height:11px;border-radius:3px;flex:0 0 auto;border:1px solid #ffffff30}
+@media(max-width:800px){
+  .main{grid-template-columns:1fr}
+  .panel{position:absolute;bottom:0;left:0;right:0;width:100%;max-height:52%;
+    border-right:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;
+    z-index:500}
+  .main.collapsed .panel{transform:translateY(100%)!important}
+  #panel-toggle{top:auto;bottom:calc(52% - 1px);left:50%;transform:translateX(-50%);
+    width:48px;height:17px;border-radius:7px 7px 0 0;border-bottom:0;border-left:1px solid var(--line)}
+  #panel-toggle.shifted{top:auto;bottom:0;left:50%;transform:translateX(-50%);
+    border-radius:7px 7px 0 0;border-bottom:0}
+  .stat-big .num{font-size:2.1rem}
+  #muni-list{max-height:200px}
+  #legend{bottom:auto;top:12px;right:12px;max-width:46vw;min-width:0;
+    padding:8px 10px}
+}
+
+
+.badge-diff{background:#0482d320;color:var(--blue-l);border-color:#0482d340}
+.notice{background:#0482d312;border:1px solid #0482d335;border-radius:9px;
+  padding:8px 10px;font-size:.72rem;line-height:1.5;color:var(--ink2);margin-bottom:4px}
+.notice b{color:var(--blue-l)}
+.mask{color:var(--muted);font-style:italic}
+.hexinfo{font-size:.72rem;color:var(--muted);line-height:1.5;margin-top:6px}
+
+
+.leaflet-control-layers{background:var(--panel)!important;color:var(--ink)!important;
+  border:1px solid var(--line)!important;border-radius:9px!important;font-size:.78rem}
+.leaflet-control-layers-expanded{padding:8px 10px!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:#fff">
+          <circle cx="12" cy="12" r="9"></circle><path d="M12 8v4l3 3"></path>
+        </svg>
+      </div>
+      <div class="title">
+        <h1>Accidents de la route à <span>Mont-Tremblant</span></h1>
+        <p>Bilan territorial agrégé · 2011–2022 · Santé Québec Laurentides</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="tools">
+      <select id="f-per" title="Période">
+        <option value="0">2011–2022</option>
+        <option value="1">2011–2020</option>
+        <option value="2">2021–2022</option>
+      </select>
+      <select id="f-grav" title="Gravité">
+        <option value="0">Toutes gravités</option>
+        <option value="1">Blessés corporels</option>
+        <option value="2">Grave ou mortel</option>
+      </select>
+      <select id="f-us" title="Type d'usager">
+        <option value="0">Tous les usagers</option>
+        <option value="1">🚶 Piéton</option>
+        <option value="2">🚲 Cycliste</option>
+        <option value="3">🚶🚲 Piéton ou cycliste</option>
+      </select>
+      <div class="seg" role="group" aria-label="Découpage">
+        <button id="vue-2000" onclick="setVue('2000')">⬡ 2 km</button>
+        <button id="vue-1000" onclick="setVue('1000')" class="on">⬡ 1 km</button>
+      </div>
+      <span class="badge badge-diff">Diffusion externe</span>
+      <div class="fontctl">
+        <button onclick="setFont(-1)" title="Réduire">A−</button>
+        <button onclick="setFont(1)" title="Agrandir">A+</button>
+      </div>
+      <div class="exp-wrap">
+        <button class="btn" onclick="toggleExport(event)" title="Télécharger">⬇ Exporter</button>
+        <div id="exp-menu">
+          <div class="exp-cat">Bilan de Mont-Tremblant</div>
+          <button onclick="exportMuniCSV()">Tableau – CSV</button>
+          <div class="exp-sep"></div>
+          <div class="exp-cat">Grille hexagonale affichée</div>
+          <button onclick="exportGrilleCSV()">Cellules – CSV</button>
+          <button onclick="exportGrilleGeoJSON()">Cellules – GeoJSON</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="main" id="main">
+    <div class="panel" id="panel">
+      <div class="notice">
+        <b>Version de diffusion externe.</b> Ce fichier ne contient aucune localisation
+        ponctuelle d'accident. Toute valeur inférieure à 5 est masquée (<span class="mask">&lt; 5</span>).
+      </div>
+
+      <div class="sec-label">Portrait de Mont-Tremblant</div>
+      <div class="stat-big">
+        <span class="num mono" id="stat-total">–</span>
+        <span class="unit">accidents</span>
+      </div>
+      <div class="stat-sub" id="stat-sub"></div>
+      <div class="mu-kpis">
+        <div class="kpi"><div class="k mono" id="reg-p">–</div><div class="l">🚶 Piétons</div></div>
+        <div class="kpi"><div class="k mono" id="reg-c">–</div><div class="l">🚲 Cyclistes</div></div>
+        <div class="kpi"><div class="k mono" id="reg-g">–</div><div class="l">Grave/mortel</div></div>
+      </div>
+      <div class="stat-sub" id="stat-pc"></div>
+
+      <hr class="divider">
+      <div class="sec-label">Par période</div>
+      <div id="mu-per"></div>
+
+      <hr class="divider">
+      <div class="sec-label">Grille affichée</div>
+      <div class="hexinfo" id="couv-info"></div>
+
+      <hr class="divider">
+      <div style="font-size:.69rem;color:var(--muted);line-height:1.5">
+        Source : Données sur les accidents (DSR, ministère des Transports et de la Mobilité durable
+        du Québec), 2011–2022 · agrégation et masquage : Santé Québec Laurentides, Direction de santé
+        publique · limites municipales : SDA 1/20 000 (MRNF) · fonds de carte : Gouvernement du Québec
+      </div>
+    </div>
+
+    <div id="map"></div>
+    <div id="legend">
+      <div class="legend-title" id="leg-title"></div>
+      <div id="leg-rows"></div>
+      <div style="font-size:.65rem;color:var(--muted);margin-top:3px">Classes par quintiles</div>
+    </div>
+    <button id="panel-toggle" onclick="togglePanel()" title="Panneau">◀</button>
+  </div>
+</div>
+
+<div id="methodo">
+  <button id="methodo-btn" onclick="toggleMethodo()">ℹ Méthodologie &amp; diffusion</button>
+  <div id="methodo-content">
+    <h4>Bilan territorial agrégé des accidents : Mont-Tremblant, 2011–2022</h4>
+    <p>Cette version est destinée à la <strong>diffusion hors de Santé Québec</strong>. Elle ne
+    contient, dans son code source comme dans ses exports, <strong>aucune coordonnée d'accident</strong> :
+    seuls des décomptes pour la ville et par cellule hexagonale y figurent.</p>
+    <div class="formula">Cellules : hexagones réguliers, 1 km ou 2 km d'une face à l'autre (EPSG:32618)</div>
+    <p><strong>Cellules retenues.</strong> Seules les cellules dont le centre se trouve dans les limites
+    de Mont-Tremblant sont affichées. Une cellule en bordure peut compter des accidents survenus dans une
+    municipalité voisine; les cellules dont le total 2011–2022 est inférieur à 5 ne figurent pas au fichier.
+    La somme des cellules diffère donc du total municipal.</p>
+    <p><strong>Règle de masquage.</strong> Toute valeur inférieure à 5 est remplacée par
+    « &lt; 5 ». Une suppression complémentaire est appliquée par axe : les sous-périodes, les
+    sous-catégories de gravité et les décomptes par type d'usager ne sont publiés que si leurs
+    résidus (par différence avec le total) atteignent eux aussi 5.</p>
+    <div class="warn-box">⚠ Comptes bruts, non normalisés par la population, l'étendue du réseau
+    routier ni les débits de circulation. Ils ne constituent pas un taux de risque. À Mont-Tremblant,
+    la circulation touristique gonfle le nombre d'usagers de la route bien au-delà de la population résidente.
+    Les accidents sont ceux qui ont été déclarés par la police; ceux sans intervention policière, notamment
+    les chutes à vélo sans véhicule, n'y figurent pas.</div>
+    <p>La catégorie <em>Matériel mineur</em> n'existe que dans les données 2021–2022 ; les
+    comparaisons entre périodes doivent donc porter sur les blessés corporels plutôt que sur le total.</p>
+    <p class="src">Sources : Données sur les accidents, Direction de la sécurité en recherche (DSR),
+    ministère des Transports et de la Mobilité durable du Québec, 2011–2022, extraction du 2025-07-29 ·
+    Découpage municipal : Système sur les découpages administratifs (SDA 1/20 000), MRNF, version 2025-10 ·
+    Fonds de carte : Gouvernement du Québec · Agrégation, masquage et cartographie : Santé Québec
+    Laurentides, Direction de santé publique.</p>
+  </div>
+</div>
+
+<script>
+var D={"seuil":5,"mt":{"k":"monttremblant","nom":"Mont-Tremblant","mrc":"Les Laurentides","code":"78102","sup":248.09,"v":[3380,479,38,49,-1,-1,34,28,-1,83,74,-1,2724,416,-1,-1,-1,-1,26,-1,-1,72,-1,-1,656,63,-1,-1,-1,-1,8,-1,-1,-1,-1,-1]},"geo":[{"type":"Feature","properties":{"nom":"Mont-Tremblant","mrc":"Les Laurentides","code":"78102","sup":248.09},"geometry":{"type":"Polygon","coordinates":[[[-74.50322,46.25357],[-74.51283,46.22071],[-74.51696,46.20165],[-74.51842,46.18361],[-74.51793,46.17906],[-74.51855,46.17476],[-74.5185,46.17081],[-74.51968,46.16756],[-74.52494,46.14519],[-74.54228,46.08063],[-74.55024,46.05301],[-74.55551,46.03882],[-74.57111,46.03946],[-74.57311,46.0398],[-74.58049,46.04137],[-74.59432,46.04559],[-74.60795,46.04867],[-74.61731,46.05129],[-74.63719,46.05385],[-74.63238,46.06787],[-74.62542,46.067],[-74.62177,46.08054],[-74.649,46.08398],[-74.64587,46.09688],[-74.66474,46.0997],[-74.64595,46.15561],[-74.64371,46.16345],[-74.6715,46.16327],[-74.66765,46.17634],[-74.67434,46.17721],[-74.66215,46.22108],[-74.6389,46.2219],[-74.63525,46.22103],[-74.63414,46.22013],[-74.63383,46.21925],[-74.63156,46.21773],[-74.62813,46.21756],[-74.62527,46.22737],[-74.61594,46.25541],[-74.60861,46.27445],[-74.60702,46.2778],[-74.59419,46.31525],[-74.5938,46.31559],[-74.59035,46.31339],[-74.57501,46.30209],[-74.54909,46.28547],[-74.53344,46.27423],[-74.52346,46.26857],[-74.51441,46.26222],[-74.51292,46.26079],[-74.50322,46.25357]]]}}],"grilles":{"1000":[{"id":"1000_-2416_5891","c":[-74.61855,46.06874],"r":[[-74.6121,46.06612],[-74.61207,46.07132],[-74.61851,46.07394],[-74.625,46.07136],[-74.62503,46.06616],[-74.61859,46.06354],[-74.6121,46.06612]],"v":[14,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2417_5898","c":[-74.58582,46.12319],"r":[[-74.57936,46.12056],[-74.57932,46.12576],[-74.58578,46.12838],[-74.59227,46.12581],[-74.59231,46.12061],[-74.58585,46.11799],[-74.57936,46.12056]],"v":[67,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,50,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2422_5909","c":[-74.57869,46.2089],"r":[[-74.57223,46.20628],[-74.57219,46.21147],[-74.57865,46.21409],[-74.58515,46.21152],[-74.58519,46.20632],[-74.57873,46.2037],[-74.57223,46.20628]],"v":[30,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,24,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5900","c":[-74.5857,46.13877],"r":[[-74.57925,46.13615],[-74.57921,46.14135],[-74.58566,46.14397],[-74.59215,46.1414],[-74.59219,46.1362],[-74.58574,46.13358],[-74.57925,46.13615]],"v":[45,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,38,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2424_5909","c":[-74.60462,46.20899],"r":[[-74.59815,46.20637],[-74.59812,46.21157],[-74.60458,46.21419],[-74.61108,46.21161],[-74.61112,46.20641],[-74.60465,46.20379],[-74.59815,46.20637]],"v":[27,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,19,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2423_5909","c":[-74.59165,46.20894],"r":[[-74.58519,46.20632],[-74.58515,46.21152],[-74.59161,46.21414],[-74.59812,46.21157],[-74.59815,46.20637],[-74.59169,46.20375],[-74.58519,46.20632]],"v":[147,18,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,115,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,32,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2422_5904","c":[-74.61137,46.17004],"r":[[-74.60491,46.16742],[-74.60488,46.17262],[-74.61134,46.17524],[-74.61783,46.17266],[-74.61787,46.16747],[-74.61141,46.16485],[-74.60491,46.16742]],"v":[29,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,23,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2427_5908","c":[-74.65004,46.20134],"r":[[-74.64357,46.19873],[-74.64354,46.20392],[-74.65,46.20654],[-74.6565,46.20396],[-74.65653,46.19877],[-74.65007,46.19615],[-74.64357,46.19873]],"v":[8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5899","c":[-74.59223,46.131],"r":[[-74.58578,46.12838],[-74.58574,46.13358],[-74.59219,46.1362],[-74.59868,46.13362],[-74.59872,46.12843],[-74.59227,46.12581],[-74.58578,46.12838]],"v":[47,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,36,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5898","c":[-74.59876,46.12323],"r":[[-74.59231,46.12061],[-74.59227,46.12581],[-74.59872,46.12843],[-74.60521,46.12585],[-74.60525,46.12066],[-74.5988,46.11804],[-74.59231,46.12061]],"v":[68,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,53,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2417_5897","c":[-74.59234,46.11542],"r":[[-74.58589,46.11279],[-74.58585,46.11799],[-74.59231,46.12061],[-74.5988,46.11804],[-74.59883,46.11284],[-74.59238,46.11022],[-74.58589,46.11279]],"v":[390,57,-1,17,-1,-1,6,-1,-1,23,-1,-1,321,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,69,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5897","c":[-74.60529,46.11546],"r":[[-74.59883,46.11284],[-74.5988,46.11804],[-74.60525,46.12066],[-74.61174,46.11808],[-74.61177,46.11288],[-74.60532,46.11026],[-74.59883,46.11284]],"v":[141,17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,120,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,21,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2424_5906","c":[-74.62422,46.18567],"r":[[-74.61776,46.18305],[-74.61772,46.18825],[-74.62418,46.19087],[-74.63068,46.18829],[-74.63072,46.1831],[-74.62426,46.18048],[-74.61776,46.18305]],"v":[29,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,19,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2415_5897","c":[-74.56646,46.11532],"r":[[-74.56001,46.1127],[-74.55997,46.11789],[-74.56642,46.12052],[-74.57291,46.11794],[-74.57295,46.11275],[-74.5665,46.11012],[-74.56001,46.1127]],"v":[469,50,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,375,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,94,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2422_5907","c":[-74.59177,46.19336],"r":[[-74.58531,46.19074],[-74.58527,46.19593],[-74.59173,46.19855],[-74.59823,46.19598],[-74.59827,46.19078],[-74.59181,46.18816],[-74.58531,46.19074]],"v":[48,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,37,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2419_5893","c":[-74.64431,46.08441],"r":[[-74.63786,46.08179],[-74.63783,46.08699],[-74.64428,46.08961],[-74.65076,46.08703],[-74.65079,46.08183],[-74.64434,46.07921],[-74.63786,46.08179]],"v":[12,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2428_5908","c":[-74.663,46.20138],"r":[[-74.65653,46.19877],[-74.6565,46.20396],[-74.66297,46.20658],[-74.66946,46.204],[-74.66949,46.1988],[-74.66303,46.19619],[-74.65653,46.19877]],"v":[13,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2415_5901","c":[-74.54032,46.1464],"r":[[-74.53387,46.14377],[-74.53383,46.14897],[-74.54028,46.15159],[-74.54677,46.14902],[-74.54682,46.14382],[-74.54036,46.1412],[-74.53387,46.14377]],"v":[9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2422_5905","c":[-74.60484,46.17781],"r":[[-74.59838,46.17519],[-74.59834,46.18039],[-74.6048,46.18301],[-74.6113,46.18043],[-74.61134,46.17524],[-74.60488,46.17262],[-74.59838,46.17519]],"v":[81,10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,67,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,14,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2421_5902","c":[-74.61148,46.15445],"r":[[-74.60503,46.15183],[-74.60499,46.15703],[-74.61145,46.15965],[-74.61794,46.15707],[-74.61798,46.15188],[-74.61152,46.14926],[-74.60503,46.15183]],"v":[25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2423_5900","c":[-74.65043,46.13899],"r":[[-74.64398,46.13637],[-74.64394,46.14157],[-74.6504,46.14419],[-74.65689,46.14161],[-74.65692,46.13641],[-74.65046,46.13379],[-74.64398,46.13637]],"v":[25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,18,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2421_5903","c":[-74.60495,46.16223],"r":[[-74.59849,46.1596],[-74.59846,46.1648],[-74.60491,46.16742],[-74.61141,46.16485],[-74.61145,46.15965],[-74.60499,46.15703],[-74.59849,46.1596]],"v":[58,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,49,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2415_5899","c":[-74.5534,46.13086],"r":[[-74.54694,46.12823],[-74.5469,46.13343],[-74.55335,46.13605],[-74.55985,46.13348],[-74.55989,46.12829],[-74.55344,46.12566],[-74.54694,46.12823]],"v":[19,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2414_5897","c":[-74.55352,46.11527],"r":[[-74.54707,46.11265],[-74.54703,46.11784],[-74.55348,46.12047],[-74.55997,46.11789],[-74.56001,46.1127],[-74.55356,46.11007],[-74.54707,46.11265]],"v":[58,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,46,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2423_5904","c":[-74.62433,46.17009],"r":[[-74.61787,46.16747],[-74.61783,46.17266],[-74.62429,46.17528],[-74.63079,46.1727],[-74.63082,46.16751],[-74.62436,46.16489],[-74.61787,46.16747]],"v":[15,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5911","c":[-74.51374,46.22423],"r":[[-74.50728,46.2216],[-74.50723,46.2268],[-74.51369,46.22942],[-74.5202,46.22685],[-74.52024,46.22166],[-74.51378,46.21903],[-74.50728,46.2216]],"v":[32,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5893","c":[-74.63138,46.08437],"r":[[-74.62493,46.08175],[-74.62489,46.08695],[-74.63134,46.08957],[-74.63783,46.08699],[-74.63786,46.08179],[-74.63141,46.07917],[-74.62493,46.08175]],"v":[33,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2425_5907","c":[-74.63065,46.19349],"r":[[-74.62418,46.19087],[-74.62415,46.19607],[-74.63061,46.19868],[-74.63711,46.19611],[-74.63714,46.19091],[-74.63068,46.18829],[-74.62418,46.19087]],"v":[54,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,40,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,14,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2419_5903","c":[-74.57905,46.16213],"r":[[-74.57259,46.15951],[-74.57255,46.16471],[-74.57901,46.16733],[-74.5855,46.16475],[-74.58554,46.15956],[-74.57909,46.15694],[-74.57259,46.15951]],"v":[15,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2420_5899","c":[-74.61812,46.13109],"r":[[-74.61166,46.12847],[-74.61163,46.13367],[-74.61808,46.13629],[-74.62457,46.13371],[-74.62461,46.12852],[-74.61816,46.1259],[-74.61166,46.12847]],"v":[101,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,83,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,18,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2416_5897","c":[-74.5794,46.11537],"r":[[-74.57295,46.11275],[-74.57291,46.11794],[-74.57936,46.12056],[-74.58585,46.11799],[-74.58589,46.11279],[-74.57944,46.11017],[-74.57295,46.11275]],"v":[214,33,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,157,25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,57,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2419_5898","c":[-74.6117,46.12328],"r":[[-74.60525,46.12066],[-74.60521,46.12585],[-74.61166,46.12847],[-74.61816,46.1259],[-74.61819,46.1207],[-74.61174,46.11808],[-74.60525,46.12066]],"v":[36,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,31,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5894","c":[-74.62486,46.09214],"r":[[-74.61841,46.08952],[-74.61837,46.09472],[-74.62482,46.09734],[-74.63131,46.09476],[-74.63134,46.08957],[-74.62489,46.08695],[-74.61841,46.08952]],"v":[36,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2419_5902","c":[-74.58558,46.15436],"r":[[-74.57913,46.15174],[-74.57909,46.15694],[-74.58554,46.15956],[-74.59204,46.15698],[-74.59208,46.15179],[-74.58562,46.14917],[-74.57913,46.15174]],"v":[35,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,29,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2422_5900","c":[-74.63749,46.13895],"r":[[-74.63103,46.13633],[-74.63099,46.14153],[-74.63745,46.14415],[-74.64394,46.14157],[-74.64398,46.13637],[-74.63752,46.13375],[-74.63103,46.13633]],"v":[20,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2416_5898","c":[-74.57287,46.12314],"r":[[-74.56642,46.12052],[-74.56638,46.12571],[-74.57283,46.12833],[-74.57932,46.12576],[-74.57936,46.12056],[-74.57291,46.11794],[-74.56642,46.12052]],"v":[98,13,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,82,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,16,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2421_5904","c":[-74.59842,46.17],"r":[[-74.59196,46.16738],[-74.59192,46.17257],[-74.59838,46.17519],[-74.60488,46.17262],[-74.60491,46.16742],[-74.59846,46.1648],[-74.59196,46.16738]],"v":[21,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2413_5897","c":[-74.54058,46.11522],"r":[[-74.53413,46.11259],[-74.53409,46.11779],[-74.54054,46.12041],[-74.54703,46.11784],[-74.54707,46.11265],[-74.54062,46.11002],[-74.53413,46.11259]],"v":[64,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,52,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2423_5908","c":[-74.59819,46.20117],"r":[[-74.59173,46.19855],[-74.59169,46.20375],[-74.59815,46.20637],[-74.60465,46.20379],[-74.60469,46.1986],[-74.59823,46.19598],[-74.59173,46.19855]],"v":[16,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2419_5899","c":[-74.60517,46.13105],"r":[[-74.59872,46.12843],[-74.59868,46.13362],[-74.60514,46.13625],[-74.61163,46.13367],[-74.61166,46.12847],[-74.60521,46.12585],[-74.59872,46.12843]],"v":[17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2423_5910","c":[-74.58511,46.21672],"r":[[-74.57865,46.21409],[-74.57861,46.21929],[-74.58507,46.22191],[-74.59158,46.21934],[-74.59161,46.21414],[-74.58515,46.21152],[-74.57865,46.21409]],"v":[34,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2420_5900","c":[-74.61159,46.13887],"r":[[-74.60514,46.13625],[-74.6051,46.14144],[-74.61156,46.14406],[-74.61805,46.14149],[-74.61808,46.13629],[-74.61163,46.13367],[-74.60514,46.13625]],"v":[55,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,45,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2417_5895","c":[-74.6054,46.09987],"r":[[-74.59895,46.09725],[-74.59891,46.10245],[-74.60536,46.10507],[-74.61185,46.10249],[-74.61188,46.0973],[-74.60543,46.09468],[-74.59895,46.09725]],"v":[16,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2419_5901","c":[-74.59211,46.14659],"r":[[-74.58566,46.14397],[-74.58562,46.14917],[-74.59208,46.15179],[-74.59857,46.14921],[-74.59861,46.14402],[-74.59215,46.1414],[-74.58566,46.14397]],"v":[22,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5896","c":[-74.61181,46.10769],"r":[[-74.60536,46.10507],[-74.60532,46.11026],[-74.61177,46.11288],[-74.61826,46.11031],[-74.6183,46.10511],[-74.61185,46.10249],[-74.60536,46.10507]],"v":[31,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2416_5899","c":[-74.56634,46.13091],"r":[[-74.55989,46.12829],[-74.55985,46.13348],[-74.5663,46.1361],[-74.57279,46.13353],[-74.57283,46.12833],[-74.56638,46.12571],[-74.55989,46.12829]],"v":[5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2422_5906","c":[-74.59831,46.18559],"r":[[-74.59185,46.18296],[-74.59181,46.18816],[-74.59827,46.19078],[-74.60477,46.18821],[-74.6048,46.18301],[-74.59834,46.18039],[-74.59185,46.18296]],"v":[43,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,37,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2417_5902","c":[-74.55968,46.15427],"r":[[-74.55323,46.15164],[-74.55319,46.15684],[-74.55964,46.15946],[-74.56614,46.15689],[-74.56618,46.15169],[-74.55972,46.14907],[-74.55323,46.15164]],"v":[11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2417_5906","c":[-74.53352,46.18534],"r":[[-74.52706,46.18271],[-74.52702,46.18791],[-74.53347,46.19054],[-74.53997,46.18796],[-74.54002,46.18277],[-74.53356,46.18014],[-74.52706,46.18271]],"v":[10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2417_5896","c":[-74.59887,46.10764],"r":[[-74.59242,46.10502],[-74.59238,46.11022],[-74.59883,46.11284],[-74.60532,46.11026],[-74.60536,46.10507],[-74.59891,46.10245],[-74.59242,46.10502]],"v":[31,10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2415_5889","c":[-74.61866,46.05315],"r":[[-74.61221,46.05053],[-74.61218,46.05573],[-74.61862,46.05835],[-74.6251,46.05577],[-74.62514,46.05057],[-74.61869,46.04795],[-74.61221,46.05053]],"v":[6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2415_5898","c":[-74.55993,46.12309],"r":[[-74.55348,46.12047],[-74.55344,46.12566],[-74.55989,46.12829],[-74.56638,46.12571],[-74.56642,46.12052],[-74.55997,46.11789],[-74.55348,46.12047]],"v":[12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2419_5907","c":[-74.55289,46.19321],"r":[[-74.54643,46.19059],[-74.54639,46.19578],[-74.55285,46.19841],[-74.55935,46.19583],[-74.55939,46.19064],[-74.55293,46.18801],[-74.54643,46.19059]],"v":[7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2425_5906","c":[-74.63718,46.18572],"r":[[-74.63072,46.1831],[-74.63068,46.18829],[-74.63714,46.19091],[-74.64364,46.18833],[-74.64367,46.18314],[-74.63721,46.18052],[-74.63072,46.1831]],"v":[22,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2420_5903","c":[-74.592,46.16218],"r":[[-74.58554,46.15956],[-74.5855,46.16475],[-74.59196,46.16738],[-74.59846,46.1648],[-74.59849,46.1596],[-74.59204,46.15698],[-74.58554,46.15956]],"v":[14,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2416_5893","c":[-74.60551,46.08428],"r":[[-74.59906,46.08166],[-74.59902,46.08686],[-74.60547,46.08948],[-74.61196,46.0869],[-74.61199,46.08171],[-74.60555,46.07909],[-74.59906,46.08166]],"v":[7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2421_5900","c":[-74.62454,46.13891],"r":[[-74.61808,46.13629],[-74.61805,46.14149],[-74.6245,46.1441],[-74.63099,46.14153],[-74.63103,46.13633],[-74.62457,46.13371],[-74.61808,46.13629]],"v":[44,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,36,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2426_5907","c":[-74.64361,46.19353],"r":[[-74.63714,46.19091],[-74.63711,46.19611],[-74.64357,46.19873],[-74.65007,46.19615],[-74.6501,46.19095],[-74.64364,46.18833],[-74.63714,46.19091]],"v":[12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2420_5902","c":[-74.59853,46.15441],"r":[[-74.59208,46.15179],[-74.59204,46.15698],[-74.59849,46.1596],[-74.60499,46.15703],[-74.60503,46.15183],[-74.59857,46.14921],[-74.59208,46.15179]],"v":[6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2425_5910","c":[-74.61104,46.21681],"r":[[-74.60458,46.21419],[-74.60454,46.21938],[-74.61101,46.222],[-74.61751,46.21943],[-74.61754,46.21423],[-74.61108,46.21161],[-74.60458,46.21419]],"v":[6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2414_5901","c":[-74.52737,46.14634],"r":[[-74.52092,46.14372],[-74.52088,46.14891],[-74.52733,46.15154],[-74.53383,46.14897],[-74.53387,46.14377],[-74.52742,46.14115],[-74.52092,46.14372]],"v":[7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2421_5908","c":[-74.57227,46.20108],"r":[[-74.56581,46.19846],[-74.56577,46.20365],[-74.57223,46.20628],[-74.57873,46.2037],[-74.57877,46.19851],[-74.57231,46.19588],[-74.56581,46.19846]],"v":[35,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,30,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2420_5901","c":[-74.60506,46.14664],"r":[[-74.59861,46.14402],[-74.59857,46.14921],[-74.60503,46.15183],[-74.61152,46.14926],[-74.61156,46.14406],[-74.6051,46.14144],[-74.59861,46.14402]],"v":[24,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2420_5907","c":[-74.56585,46.19326],"r":[[-74.55939,46.19064],[-74.55935,46.19583],[-74.56581,46.19846],[-74.57231,46.19588],[-74.57235,46.19069],[-74.56589,46.18806],[-74.55939,46.19064]],"v":[6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5910","c":[-74.52029,46.21646],"r":[[-74.51383,46.21384],[-74.51378,46.21903],[-74.52024,46.22166],[-74.52675,46.21909],[-74.52679,46.21389],[-74.52033,46.21127],[-74.51383,46.21384]],"v":[6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2422_5908","c":[-74.58523,46.20113],"r":[[-74.57877,46.19851],[-74.57873,46.2037],[-74.58519,46.20632],[-74.59169,46.20375],[-74.59173,46.19855],[-74.58527,46.19593],[-74.57877,46.19851]],"v":[29,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2416_5901","c":[-74.55327,46.14645],"r":[[-74.54682,46.14382],[-74.54677,46.14902],[-74.55323,46.15164],[-74.55972,46.14907],[-74.55976,46.14387],[-74.55331,46.14125],[-74.54682,46.14382]],"v":[9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5895","c":[-74.61833,46.09992],"r":[[-74.61188,46.0973],[-74.61185,46.10249],[-74.6183,46.10511],[-74.62479,46.10254],[-74.62482,46.09734],[-74.61837,46.09472],[-74.61188,46.0973]],"v":[14,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2423_5905","c":[-74.6178,46.17786],"r":[[-74.61134,46.17524],[-74.6113,46.18043],[-74.61776,46.18305],[-74.62426,46.18048],[-74.62429,46.17528],[-74.61783,46.17266],[-74.61134,46.17524]],"v":[8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2414_5898","c":[-74.54699,46.12304],"r":[[-74.54054,46.12041],[-74.54049,46.12561],[-74.54694,46.12823],[-74.55344,46.12566],[-74.55348,46.12047],[-74.54703,46.11784],[-74.54054,46.12041]],"v":[7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5902","c":[-74.57263,46.15431],"r":[[-74.56618,46.15169],[-74.56614,46.15689],[-74.57259,46.15951],[-74.57909,46.15694],[-74.57913,46.15174],[-74.57267,46.14912],[-74.56618,46.15169]],"v":[6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2418_5901","c":[-74.57917,46.14654],"r":[[-74.57271,46.14392],[-74.57267,46.14912],[-74.57913,46.15174],[-74.58562,46.14917],[-74.58566,46.14397],[-74.57921,46.14135],[-74.57271,46.14392]],"v":[5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2417_5894","c":[-74.61192,46.0921],"r":[[-74.60547,46.08948],[-74.60543,46.09468],[-74.61188,46.0973],[-74.61837,46.09472],[-74.61841,46.08952],[-74.61196,46.0869],[-74.60547,46.08948]],"v":[9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2424_5908","c":[-74.61115,46.20122],"r":[[-74.60469,46.1986],[-74.60465,46.20379],[-74.61112,46.20641],[-74.61762,46.20384],[-74.61765,46.19864],[-74.61119,46.19602],[-74.60469,46.1986]],"v":[10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2413_5898","c":[-74.53404,46.12299],"r":[[-74.5276,46.12036],[-74.52755,46.12556],[-74.534,46.12818],[-74.54049,46.12561],[-74.54054,46.12041],[-74.53409,46.11779],[-74.5276,46.12036]],"v":[10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2416_5892","c":[-74.61203,46.07651],"r":[[-74.60558,46.07389],[-74.60555,46.07909],[-74.61199,46.08171],[-74.61848,46.07913],[-74.61851,46.07394],[-74.61207,46.07132],[-74.60558,46.07389]],"v":[8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2414_5899","c":[-74.54045,46.13081],"r":[[-74.534,46.12818],[-74.53396,46.13338],[-74.54041,46.136],[-74.5469,46.13343],[-74.54694,46.12823],[-74.54049,46.12561],[-74.534,46.12818]],"v":[8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2416_5906","c":[-74.52056,46.18529],"r":[[-74.5141,46.18266],[-74.51406,46.18786],[-74.52052,46.19048],[-74.52702,46.18791],[-74.52706,46.18271],[-74.52061,46.18009],[-74.5141,46.18266]],"v":[7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2424_5907","c":[-74.61769,46.19345],"r":[[-74.61123,46.19083],[-74.61119,46.19602],[-74.61765,46.19864],[-74.62415,46.19607],[-74.62418,46.19087],[-74.61772,46.18825],[-74.61123,46.19083]],"v":[10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"1000_-2426_5911","c":[-74.61747,46.22462],"r":[[-74.61101,46.222],[-74.61097,46.2272],[-74.61744,46.22982],[-74.62394,46.22724],[-74.62397,46.22205],[-74.61751,46.21943],[-74.61101,46.222]],"v":[5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]}],"2000":[{"id":"2000_-1208_2945","c":[-74.62507,46.06097],"r":[[-74.61218,46.05573],[-74.6121,46.06612],[-74.625,46.07136],[-74.63796,46.0662],[-74.63803,46.05581],[-74.62514,46.05057],[-74.61218,46.05573]],"v":[11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1208_2949","c":[-74.57287,46.12314],"r":[[-74.55997,46.11789],[-74.55989,46.12829],[-74.57279,46.13353],[-74.58578,46.12838],[-74.58585,46.11799],[-74.57295,46.11275],[-74.55997,46.11789]],"v":[719,93,-1,7,-1,-1,-1,-1,-1,-1,-1,-1,561,81,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,158,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1211_2954","c":[-74.58523,46.20113],"r":[[-74.57231,46.19588],[-74.57223,46.20628],[-74.58515,46.21152],[-74.59815,46.20637],[-74.59823,46.19598],[-74.58531,46.19074],[-74.57231,46.19588]],"v":[247,31,5,9,-1,-1,-1,-1,-1,-1,-1,-1,198,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,49,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1209_2950","c":[-74.5857,46.13877],"r":[[-74.57279,46.13353],[-74.57271,46.14392],[-74.58562,46.14917],[-74.59861,46.14402],[-74.59868,46.13362],[-74.58578,46.12838],[-74.57279,46.13353]],"v":[95,9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,81,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,14,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1212_2954","c":[-74.61115,46.20122],"r":[[-74.59823,46.19598],[-74.59815,46.20637],[-74.61108,46.21161],[-74.62408,46.20646],[-74.62415,46.19607],[-74.61123,46.19083],[-74.59823,46.19598]],"v":[24,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1211_2952","c":[-74.61137,46.17004],"r":[[-74.59846,46.1648],[-74.59838,46.17519],[-74.6113,46.18043],[-74.62429,46.17528],[-74.62436,46.16489],[-74.61145,46.15965],[-74.59846,46.1648]],"v":[143,17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,116,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,27,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1214_2954","c":[-74.663,46.20138],"r":[[-74.65007,46.19615],[-74.65,46.20654],[-74.66293,46.21177],[-74.67593,46.20662],[-74.67599,46.19622],[-74.66306,46.19099],[-74.65007,46.19615]],"v":[22,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1209_2949","c":[-74.59876,46.12323],"r":[[-74.58585,46.11799],[-74.58578,46.12838],[-74.59868,46.13362],[-74.61166,46.12847],[-74.61174,46.11808],[-74.59883,46.11284],[-74.58585,46.11799]],"v":[553,80,-1,23,-1,-1,10,-1,-1,33,-1,-1,451,71,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,102,9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1209_2948","c":[-74.61181,46.10769],"r":[[-74.59891,46.10245],[-74.59883,46.11284],[-74.61174,46.11808],[-74.62472,46.11293],[-74.62479,46.10254],[-74.61188,46.0973],[-74.59891,46.10245]],"v":[135,25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,117,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,18,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1212_2953","c":[-74.62422,46.18567],"r":[[-74.6113,46.18043],[-74.61123,46.19083],[-74.62415,46.19607],[-74.63714,46.19091],[-74.63721,46.18052],[-74.62429,46.17528],[-74.6113,46.18043]],"v":[79,14,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,60,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,19,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1211_2953","c":[-74.59831,46.18559],"r":[[-74.58539,46.18034],[-74.58531,46.19074],[-74.59823,46.19598],[-74.61123,46.19083],[-74.6113,46.18043],[-74.59838,46.17519],[-74.58539,46.18034]],"v":[86,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,74,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1209_2953","c":[-74.54648,46.18539],"r":[[-74.53356,46.18014],[-74.53347,46.19054],[-74.54639,46.19578],[-74.55939,46.19064],[-74.55947,46.18025],[-74.54656,46.175],[-74.53356,46.18014]],"v":[13,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1208_2951","c":[-74.54673,46.15422],"r":[[-74.53383,46.14897],[-74.53374,46.15936],[-74.54665,46.16461],[-74.55964,46.15946],[-74.55972,46.14907],[-74.54682,46.14382],[-74.53383,46.14897]],"v":[20,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1207_2948","c":[-74.56005,46.1075],"r":[[-74.54716,46.10225],[-74.54707,46.11265],[-74.55997,46.11789],[-74.57295,46.11275],[-74.57303,46.10235],[-74.56014,46.09711],[-74.54716,46.10225]],"v":[67,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,59,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1208_2946","c":[-74.61203,46.07651],"r":[[-74.59914,46.07127],[-74.59906,46.08166],[-74.61196,46.0869],[-74.62493,46.08175],[-74.625,46.07136],[-74.6121,46.06612],[-74.59914,46.07127]],"v":[33,9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,28,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1210_2951","c":[-74.59853,46.15441],"r":[[-74.58562,46.14917],[-74.58554,46.15956],[-74.59846,46.1648],[-74.61145,46.15965],[-74.61152,46.14926],[-74.59861,46.14402],[-74.58562,46.14917]],"v":[64,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,57,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1212_2955","c":[-74.59808,46.21676],"r":[[-74.58515,46.21152],[-74.58507,46.22191],[-74.598,46.22715],[-74.61101,46.222],[-74.61108,46.21161],[-74.59815,46.20637],[-74.58515,46.21152]],"v":[71,10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,58,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,13,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1211_2950","c":[-74.63749,46.13895],"r":[[-74.62457,46.13371],[-74.6245,46.1441],[-74.63742,46.14934],[-74.6504,46.14419],[-74.65046,46.13379],[-74.63755,46.12856],[-74.62457,46.13371]],"v":[76,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,54,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,22,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1208_2948","c":[-74.58593,46.1076],"r":[[-74.57303,46.10235],[-74.57295,46.11275],[-74.58585,46.11799],[-74.59883,46.11284],[-74.59891,46.10245],[-74.58601,46.09721],[-74.57303,46.10235]],"v":[134,17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,103,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,31,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1207_2949","c":[-74.54699,46.12304],"r":[[-74.53409,46.11779],[-74.534,46.12818],[-74.5469,46.13343],[-74.55989,46.12829],[-74.55997,46.11789],[-74.54707,46.11265],[-74.53409,46.11779]],"v":[104,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,77,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,27,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1210_2952","c":[-74.58546,46.16995],"r":[[-74.57255,46.16471],[-74.57247,46.1751],[-74.58539,46.18034],[-74.59838,46.17519],[-74.59846,46.1648],[-74.58554,46.15956],[-74.57255,46.16471]],"v":[40,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,33,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1209_2955","c":[-74.52029,46.21646],"r":[[-74.50737,46.21121],[-74.50728,46.2216],[-74.5202,46.22685],[-74.53321,46.22171],[-74.5333,46.21132],[-74.52038,46.20607],[-74.50737,46.21121]],"v":[43,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,35,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1213_2954","c":[-74.63708,46.2013],"r":[[-74.62415,46.19607],[-74.62408,46.20646],[-74.63701,46.2117],[-74.65,46.20654],[-74.65007,46.19615],[-74.63714,46.19091],[-74.62415,46.19607]],"v":[46,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,33,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,13,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1209_2951","c":[-74.57263,46.15431],"r":[[-74.55972,46.14907],[-74.55964,46.15946],[-74.57255,46.16471],[-74.58554,46.15956],[-74.58562,46.14917],[-74.57271,46.14392],[-74.55972,46.14907]],"v":[62,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,50,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1210_2950","c":[-74.61159,46.13887],"r":[[-74.59868,46.13362],[-74.59861,46.14402],[-74.61152,46.14926],[-74.6245,46.1441],[-74.62457,46.13371],[-74.61166,46.12847],[-74.59868,46.13362]],"v":[191,30,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,158,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,33,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1209_2947","c":[-74.62486,46.09214],"r":[[-74.61196,46.0869],[-74.61188,46.0973],[-74.62479,46.10254],[-74.63776,46.09738],[-74.63783,46.08699],[-74.62493,46.08175],[-74.61196,46.0869]],"v":[51,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,46,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1208_2947","c":[-74.59898,46.09206],"r":[[-74.58609,46.08681],[-74.58601,46.09721],[-74.59891,46.10245],[-74.61188,46.0973],[-74.61196,46.0869],[-74.59906,46.08166],[-74.58609,46.08681]],"v":[29,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1208_2950","c":[-74.55981,46.13868],"r":[[-74.5469,46.13343],[-74.54682,46.14382],[-74.55972,46.14907],[-74.57271,46.14392],[-74.57279,46.13353],[-74.55989,46.12829],[-74.5469,46.13343]],"v":[17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1207_2950","c":[-74.53391,46.13857],"r":[[-74.52101,46.13333],[-74.52092,46.14372],[-74.53383,46.14897],[-74.54682,46.14382],[-74.5469,46.13343],[-74.534,46.12818],[-74.52101,46.13333]],"v":[7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1208_2953","c":[-74.52056,46.18529],"r":[[-74.50765,46.18003],[-74.50756,46.19043],[-74.52047,46.19568],[-74.53347,46.19054],[-74.53356,46.18014],[-74.52065,46.17489],[-74.50765,46.18003]],"v":[12,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1211_2949","c":[-74.65053,46.1234],"r":[[-74.63762,46.11817],[-74.63755,46.12856],[-74.65046,46.13379],[-74.66344,46.12864],[-74.66351,46.11824],[-74.6506,46.11301],[-74.63762,46.11817]],"v":[5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1210_2954","c":[-74.55931,46.20103],"r":[[-74.54639,46.19578],[-74.5463,46.20618],[-74.55922,46.21142],[-74.57223,46.20628],[-74.57231,46.19588],[-74.55939,46.19064],[-74.54639,46.19578]],"v":[13,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1213_2955","c":[-74.62401,46.21685],"r":[[-74.61108,46.21161],[-74.61101,46.222],[-74.62394,46.22724],[-74.63694,46.22209],[-74.63701,46.2117],[-74.62408,46.20646],[-74.61108,46.21161]],"v":[13,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1211_2955","c":[-74.57215,46.21667],"r":[[-74.55922,46.21142],[-74.55914,46.22181],[-74.57207,46.22706],[-74.58507,46.22191],[-74.58515,46.21152],[-74.57223,46.20628],[-74.55922,46.21142]],"v":[10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1210_2953","c":[-74.57239,46.18549],"r":[[-74.55947,46.18025],[-74.55939,46.19064],[-74.57231,46.19588],[-74.58531,46.19074],[-74.58539,46.18034],[-74.57247,46.1751],[-74.55947,46.18025]],"v":[6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1213_2953","c":[-74.65014,46.18576],"r":[[-74.63721,46.18052],[-74.63714,46.19091],[-74.65007,46.19615],[-74.66306,46.19099],[-74.66313,46.1806],[-74.6502,46.17536],[-74.63721,46.18052]],"v":[14,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1210_2949","c":[-74.62464,46.12332],"r":[[-74.61174,46.11808],[-74.61166,46.12847],[-74.62457,46.13371],[-74.63755,46.12856],[-74.63762,46.11817],[-74.62472,46.11293],[-74.61174,46.11808]],"v":[8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]},{"id":"2000_-1212_2952","c":[-74.63728,46.17013],"r":[[-74.62436,46.16489],[-74.62429,46.17528],[-74.63721,46.18052],[-74.6502,46.17536],[-74.65027,46.16497],[-74.63735,46.15973],[-74.62436,46.16489]],"v":[8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]}]},"stats":{"1000":{"cellules":80},"2000":{"cellules":38}}};
+var NU=4,NG=3,SEUIL=D.seuil,M=D.mt;
+var LBL_PER=['2011-2022','2011-2020','2021-2022'],NB_ANS=[12,10,2];
+var LBL_GRAV=['toutes gravités','blessés corporels','grave ou mortel'];
+var LBL_US=['tous usagers','piétons','cyclistes','piétons ou cyclistes'];
+var CHORO=['#171C5E','#0482D3','#21AEAD','#f0a030','#e85428'];
+var CHORO_NUL='#20204f';
+var cP=0,cG=0,cU=0,cVue='1000';
+
+function ix(p,u,g){return (p*NU+u)*NG+g;}
+function val(v){return v[ix(cP,cU,cG)];}
+function fmt(n,d){return n==null?'–':Number(n).toLocaleString('fr-CA',
+  {minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+function fmtvh(v){return v<0?'<span class="mask">&lt; 5</span>':fmt(v);}
+
+/* ── Carte et fonds du gouvernement du Québec ───────────────────────── */
+var map=L.map('map',{zoomControl:true,preferCanvas:true});
+var SQ=' · Santé Québec Laurentides';
+var fonds={
+  'Carte du Québec':L.tileLayer('https://geoegl.msp.gouv.qc.ca/carto/tms/1.0.0/carte_gouv_qc_public@EPSG_3857/{z}/{x}/{-y}.png',
+    {maxZoom:19,maxNativeZoom:17,attribution:'© Gouvernement du Québec'+SQ}),
+  'Orthophotos (Québec)':L.tileLayer('https://geoegl.msp.gouv.qc.ca/carto/tms/1.0.0/orthos@EPSG_3857/{z}/{x}/{-y}.png',
+    {maxZoom:20,maxNativeZoom:19,attribution:'Orthophotos © Gouvernement du Québec'+SQ})
+};
+fonds['Carte du Québec'].addTo(map);
+L.control.layers(fonds,null,{position:'topright',collapsed:true}).addTo(map);
+var canvasR=L.canvas({padding:0.5});
+var halo=L.geoJSON({type:'FeatureCollection',features:D.geo},{
+  style:{color:'#ffffff',weight:5,opacity:0.85,fill:false},interactive:false}).addTo(map);
+var limite=L.geoJSON({type:'FeatureCollection',features:D.geo},{
+  style:{color:'#140C74',weight:2.2,opacity:0.95,fill:false,dashArray:'6 4'},interactive:false}).addTo(map);
+map.fitBounds(limite.getBounds(),{padding:[20,20]});
+
+/* ── Classes ─────────────────────────────────────────────────────────── */
+var breaks=[1,2,3,4];
+function computeBreaks(vals){
+  var v=vals.filter(function(x){return x>=SEUIL;}).sort(function(a,b){return a-b;});
+  if(!v.length){breaks=[1,2,3,4];return;}
+  function q(p){return v[Math.min(v.length-1,Math.round(p*(v.length-1)))];}
+  breaks=[q(0.2),q(0.4),q(0.6),q(0.8)];
+}
+function classOf(n){
+  if(n<SEUIL) return -1;
+  for(var i=0;i<4;i++) if(n<=breaks[i]) return i;
+  return 4;
+}
+function colOf(n){var c=classOf(n);return c<0?CHORO_NUL:CHORO[c];}
+
+/* ── Couches hexagonales ─────────────────────────────────────────────── */
+var gridLayers={},gridStyles={};
+function gridLayer(res){
+  if(gridLayers[res]) return gridLayers[res];
+  var byId={};D.grilles[res].forEach(function(c){byId[c.id]=c;});
+  var feats=D.grilles[res].map(function(c){
+    return {type:'Feature',geometry:{type:'Polygon',coordinates:[c.r]},properties:{id:c.id}};});
+  gridStyles[res]=function(f){
+    var v=val(byId[f.properties.id].v);
+    return {color:'#ffffff',weight:0.5,opacity:0.7,fillColor:colOf(v),fillOpacity:v<SEUIL?0.25:0.75};
+  };
+  gridLayers[res]=L.geoJSON({type:'FeatureCollection',features:feats},{
+    renderer:canvasR,style:gridStyles[res],
+    onEachFeature:function(f,layer){
+      var c=byId[f.properties.id];
+      layer.bindTooltip(function(){
+        return '<div class="tt-nom">'+fmtvh(val(c.v))+' accidents</div>'+
+          '<div class="tt-sub">'+LBL_PER[cP]+' · '+LBL_US[cU]+' · '+LBL_GRAV[cG]+'</div>'+
+          '<div class="tt-sub">Cellule de '+(+res/1000)+' km · total 2011–2022 : '+
+          fmtvh(c.v[ix(0,0,0)])+'</div>';
+      },{className:'muni-tooltip',sticky:true,direction:'top',offset:[0,-4]});
+    }
+  });
+  return gridLayers[res];
+}
+
+/* ── Légende ─────────────────────────────────────────────────────────── */
+function renderLegend(){
+  var lo=[SEUIL,breaks[0]+1,breaks[1]+1,breaks[2]+1,breaks[3]+1];
+  var hi=[breaks[0],breaks[1],breaks[2],breaks[3],null],h='';
+  for(var i=0;i<5;i++){
+    if(hi[i]!=null && lo[i]>hi[i]) continue;
+    var lab=hi[i]==null?(fmt(lo[i])+' et +'):(lo[i]===hi[i]?fmt(lo[i]):fmt(lo[i])+' – '+fmt(hi[i]));
+    h+='<div class="lg-pt-row"><div class="lg-sq" style="background:'+CHORO[i]+'"></div>'+lab+'</div>';
+  }
+  h+='<div class="lg-pt-row"><div class="lg-sq" style="background:'+CHORO_NUL+'"></div>Moins de 5 (masqué)</div>';
+  h+='<div class="lg-pt-row"><div style="width:15px;height:5px;background:#fff;border-radius:2px;display:flex;align-items:center"><div style="width:15px;border-top:2px dashed #140C74"></div></div>Limite de Mont-Tremblant</div>';
+  document.getElementById('leg-rows').innerHTML=h;
+  document.getElementById('leg-title').textContent='Accidents par cellule de '+(+cVue/1000)+' km';
+}
+
+/* ── Rafraîchissement ────────────────────────────────────────────────── */
+function refresh(){
+  computeBreaks(D.grilles[cVue].map(function(c){return val(c.v);}));
+  Object.keys(gridLayers).forEach(function(r){if(map.hasLayer(gridLayers[r]))map.removeLayer(gridLayers[r]);});
+  var lay=gridLayer(cVue);lay.setStyle(gridStyles[cVue]);lay.addTo(map);halo.bringToFront();limite.bringToFront();
+  renderLegend();
+  var v=M.v;
+  document.getElementById('stat-total').innerHTML=fmtvh(v[ix(cP,cU,cG)]);
+  var tot=v[ix(cP,cU,0)],corp=v[ix(cP,cU,1)];
+  document.getElementById('stat-sub').innerHTML=LBL_PER[cP]+' · '+LBL_US[cU]+' · '+LBL_GRAV[cG]+
+    (tot>=SEUIL&&corp>=SEUIL?' · '+fmt(corp)+' avec blessés corporels sur '+fmt(tot)+
+     ' ('+Math.round(corp/tot*100)+' %)':'');
+  document.getElementById('reg-p').innerHTML=fmtvh(v[ix(cP,1,cG)]);
+  document.getElementById('reg-c').innerHTML=fmtvh(v[ix(cP,2,cG)]);
+  document.getElementById('reg-g').innerHTML=fmtvh(v[ix(cP,cU,2)]);
+  var pc=v[ix(cP,3,cG)];
+  document.getElementById('stat-pc').innerHTML='Piétons ou cyclistes : '+fmtvh(pc)+
+    (pc>=SEUIL?' accidents, soit en moyenne '+fmt(pc/NB_ANS[cP],1)+' par année':'');
+  var h='';
+  [0,1,2].forEach(function(p2){
+    h+='<div class="period-row"><span class="pr-name">'+LBL_PER[p2]+'</span>'+
+       '<span class="pr-val mono">'+fmtvh(v[ix(p2,cU,cG)])+'</span></div>';});
+  document.getElementById('mu-per').innerHTML=h;
+  var n=0;D.grilles[cVue].forEach(function(c){if(val(c.v)>=SEUIL)n++;});
+  document.getElementById('couv-info').textContent=fmt(D.stats[cVue].cellules)+
+    ' cellules de '+(+cVue/1000)+' km dont le centre est dans la ville; '+fmt(n)+
+    ' atteignent le seuil de diffusion pour ce croisement.';
+}
+
+/* ── Contrôles ───────────────────────────────────────────────────────── */
+document.getElementById('f-per').onchange=function(){cP=+this.value;refresh();};
+document.getElementById('f-grav').onchange=function(){cG=+this.value;refresh();};
+document.getElementById('f-us').onchange=function(){cU=+this.value;refresh();};
+function setVue(v){cVue=v;['2000','1000'].forEach(function(x){
+  document.getElementById('vue-'+x).classList.toggle('on',x===v);});refresh();}
+var fs=1;
+function setFont(d){fs=Math.max(.85,Math.min(1.3,fs+d*.08));
+  document.documentElement.style.setProperty('--fs',fs+'rem');}
+function toggleMethodo(){document.getElementById('methodo-content').classList.toggle('show');}
+var panelOpen=true;
+function togglePanel(){panelOpen=!panelOpen;
+  document.getElementById('main').classList.toggle('collapsed',!panelOpen);
+  var t=document.getElementById('panel-toggle');t.classList.toggle('shifted',!panelOpen);
+  t.textContent=panelOpen?'◀':'▶';setTimeout(function(){map.invalidateSize();},320);}
+function toggleExport(e){e.stopPropagation();document.getElementById('exp-menu').classList.toggle('show');}
+document.addEventListener('click',function(e){
+  var m=document.getElementById('methodo-content');
+  if(m.classList.contains('show')&&!document.getElementById('methodo').contains(e.target)) m.classList.remove('show');
+  var x=document.getElementById('exp-menu');
+  if(x.classList.contains('show')&&!x.parentElement.contains(e.target)) x.classList.remove('show');
+});
+
+/* ── Exports ─────────────────────────────────────────────────────────── */
+function dl(c,t,n){var b=new Blob([c],{type:t});var a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);}
+function cell(v){if(v==null)return '';var s=String(v);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function toCSV(r){return '\ufeff'+r.map(function(x){return x.map(cell).join(';');}).join('\r\n');}
+function ex(v){return v<0?'<5':v;}
+var IND=[[0,0,'accidents_total'],[0,1,'blesses_corporels'],[0,2,'grave_ou_mortel'],
+         [1,0,'pietons'],[2,0,'cyclistes'],[3,0,'pietons_cyclistes']];
+function pied(){return [[],['Seuil de diffusion','valeurs inférieures à '+SEUIL+' masquées (<5), suppression complémentaire par axe'],
+  ['Source','DSR-MTMD 2011-2022 · SDA 1/20 000 (MRNF) · Santé Québec Laurentides, Direction de santé publique'],
+  ['Avertissement','comptes bruts, non normalisés : ne constituent pas un taux de risque']];}
+function exportMuniCSV(){
+  var h=['municipalite','mrc','code_geo','superficie_km2'],r=[M.nom,M.mrc,M.code,String(M.sup).replace('.',',')];
+  [0,1,2].forEach(function(p){IND.forEach(function(i){h.push(i[2]+'_'+LBL_PER[p].replace('-','_'));
+    r.push(ex(M.v[ix(p,i[0],i[1])]));});});
+  dl(toCSV([h,r].concat(pied())),'text/csv;charset=utf-8','bilan_accidents_mont_tremblant.csv');
+}
+function exportGrilleCSV(){
+  var h=['id_cellule','resolution_m','lon_centre','lat_centre'];
+  [0,1,2].forEach(function(p){IND.forEach(function(i){h.push(i[2]+'_'+LBL_PER[p].replace('-','_'));});});
+  var rows=[h];
+  D.grilles[cVue].forEach(function(c){var r=[c.id,cVue,String(c.c[0]).replace('.',','),String(c.c[1]).replace('.',',')];
+    [0,1,2].forEach(function(p){IND.forEach(function(i){r.push(ex(c.v[ix(p,i[0],i[1])]));});});rows.push(r);});
+  dl(toCSV(rows.concat(pied())),'text/csv;charset=utf-8','grille_'+(+cVue/1000)+'km_accidents_mont_tremblant.csv');
+}
+function exportGrilleGeoJSON(){
+  var f=D.grilles[cVue].map(function(c){var o={id_cellule:c.id,resolution_m:+cVue};
+    [0,1,2].forEach(function(p){IND.forEach(function(i){o[i[2]+'_'+LBL_PER[p].replace('-','_')]=ex(c.v[ix(p,i[0],i[1])]);});});
+    return {type:'Feature',geometry:{type:'Polygon',coordinates:[c.r]},properties:o};});
+  dl(JSON.stringify({type:'FeatureCollection',metadata:{
+      titre:'Accidents de la route, bilan territorial agrégé, Mont-Tremblant 2011-2022',
+      source:'DSR, ministère des Transports et de la Mobilité durable du Québec',
+      producteur:'Santé Québec Laurentides, Direction de santé publique',date_extraction:'2025-07-29'},features:f}),
+    'application/geo+json','grille_'+(+cVue/1000)+'km_accidents_mont_tremblant.geojson');
+}
+
+refresh();
+</script>
+</body></html>
