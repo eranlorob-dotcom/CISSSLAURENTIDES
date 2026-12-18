@@ -914,7 +914,7 @@ td.barc{min-width:120px}
 <div class="lower">
   <section class="card">
     <h3>Selon le revenu des ménages</h3>
-    <p class="desc">Parties urbaines des îlots regroupées en cinq quintiles de revenu médian, pondérés par le nombre de logements. Le premier quintile est le plus pauvre.</p>
+    <p class="desc">Parties urbaines des îlots regroupées en cinq quintiles selon le revenu médian des ménages de l'îlot (Environics), pondérés par le nombre de logements. Les montants sont les seuils entre les quintiles, et non le revenu des ménages pris un à un. Le premier quintile est le plus pauvre.</p>
     <div class="qleg"><span><i style="background:#3fc7b4"></i>Canopée moyenne</span><span><i style="background:#8fcf6a"></i>3 arbres</span><span><i style="background:#7fa8ff"></i>Quartier à 30 %</span><span><i style="background:#f2d24b"></i>Parc à 300 m</span><span><i style="background:#e8f1f1"></i>Les 3 critères</span></div>
     <div class="qchart" id="qchart"></div>
   </section>
@@ -951,7 +951,12 @@ function stats(Ls){const n=Ls.reduce((s,x)=>s+x.log,0)||1, g=f=>Ls.reduce((s,x)=
   return {n,nil:Ls.length,can:g(canI),canv:g(x=>x.canv),p3:g(x=>x.p3),p30:g(p30),p300:g(x=>x.p300),pall:g(pall),nbc:g(x=>x.nbc),loc:g(x=>x.loc||0),
     low:Ls.reduce((s,x)=>s+(canI(x)<30?x.log:0),0)/n*100,nlow:Ls.filter(x=>canI(x)<30).length,
     rmin:Math.min(...Ls.filter(x=>x.rev).map(x=>x.rev)),rmax:Math.max(...Ls.filter(x=>x.rev).map(x=>x.rev))};}
-const Q=(()=>{const X=ILH.filter(x=>x.rev).sort((a,b)=>a.rev-b.rev);const tot=X.reduce((s,x)=>s+x.log,0);let acc=0;const q=[[],[],[],[],[]];X.forEach(x=>{q[Math.min(4,Math.floor(acc/tot*5))].push(x);acc+=x.log;});return q;})();
+/* Quintiles pondérés par les logements : seuils calculés sur le revenu, puis chaque îlot est classé selon sa valeur (les îlots de même revenu restent dans le même quintile) */
+const Q=(()=>{const X=ILH.filter(x=>x.rev).sort((a,b)=>a.rev-b.rev);const tot=X.reduce((s,x)=>s+x.log,0);
+  const cut=[];let acc=0,k=1;X.forEach(x=>{acc+=x.log;while(k<5&&acc>=tot*k/5){cut.push(x.rev);k++;}});
+  const q=[[],[],[],[],[]];X.forEach(x=>{q[cut.filter(c=>x.rev>c).length].push(x);});q.cut=cut;return q;})();
+const qLab=i=>{const c=Q.cut,m=v=>nf0.format(Math.round(v))+" $";
+  return i===0?"Jusqu'à "+m(c[0]):(i===4?"Plus de "+m(c[3]):"Plus de "+m(c[i-1])+" à "+m(c[i]));};
 
 const GRN=["#2b2f24","#4a5e2e","#6f9a3e","#9fcc62","#d6f09c"], SEQ=["#1f2a22","#2f5a36","#4f8f48","#8fcf6a","#d6f09c"];
 const IND={
@@ -1048,7 +1053,7 @@ function fiche(){
 function qchart(){
   document.getElementById("qchart").innerHTML=Q.map((Ls,i)=>{const s=stats(Ls);
     const bar=(v,col)=>"<div class='b'><span style='width:"+Math.max(1,v*.85)+"%;background:"+col+"'></span><em>"+pc(v)+"</em></div>";
-    return "<div class='qrow'><span><b>Quintile "+(i+1)+"</b><br><span style='color:var(--ink-dim)'>"+money(s.rmin)+" à "+money(s.rmax)+"</span></span><div class='bars'>"+bar(s.can,"#3fc7b4")+bar(s.p3,"#8fcf6a")+bar(s.p30,"#7fa8ff")+bar(s.p300,"#f2d24b")+bar(s.pall,"#e8f1f1")+"</div></div>";}).join("");
+    return "<div class='qrow'><span><b>Quintile "+(i+1)+"</b><br><span style='color:var(--ink-dim)'>"+qLab(i)+"</span></span><div class='bars'>"+bar(s.can,"#3fc7b4")+bar(s.p3,"#8fcf6a")+bar(s.p30,"#7fa8ff")+bar(s.p300,"#f2d24b")+bar(s.pall,"#e8f1f1")+"</div></div>";}).join("");
 }
 let lastCsv="";
 function table(){
