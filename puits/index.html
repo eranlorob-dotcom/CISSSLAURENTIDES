@@ -231,6 +231,11 @@ header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 1
 .hexinfo{font-size:.72rem;color:var(--muted);line-height:1.5;margin-top:6px}
 
 
+.dsel{display:flex;align-items:center;gap:8px;font-size:.78rem;margin:3px 0;color:var(--ink2);cursor:pointer}
+.dsel input{accent-color:var(--teal);margin:0}
+.dsel .sw{width:11px;height:11px;border-radius:50%;border:1px solid #fff;flex:none}
+.dsel .n{margin-left:auto;min-width:44px;text-align:right}
+
 .leaflet-control-layers{background:var(--panel)!important;color:var(--ink)!important;
   border:1px solid var(--line)!important;border-radius:9px!important;font-size:.78rem}
 .leaflet-control-layers-expanded{padding:8px 10px!important}
@@ -331,6 +336,15 @@ header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 1
       <div class="rng"><span class="mono" id="y1l">2026</span>
         <input type="range" id="y1" min="1900" max="2026" value="2026">
       </div>
+
+      <hr class="divider">
+      <div class="sec-label">Classes de profondeur</div>
+      <div style="font-size:.7rem;color:var(--muted);margin-bottom:4px">Cocher les classes à afficher ·
+        <a href="#" onclick="setDepth('all');return false" style="color:var(--teal)">toutes</a> ·
+        <a href="#" onclick="setDepth([0]);return false" style="color:var(--teal)">moins de 30 m</a> ·
+        <a href="#" onclick="setDepth([0,1]);return false" style="color:var(--teal)">moins de 60 m</a> ·
+        <a href="#" onclick="setDepth([3,4]);return false" style="color:var(--teal)">100 m ou plus</a></div>
+      <div id="depth-sel"></div>
 
       <hr class="divider">
       <div class="sec-label" id="dist-title">Répartition</div>
@@ -531,7 +545,9 @@ function fillMun(){var s=document.getElementById('f-mun');s.innerHTML='<option v
   s.value=mun;}
 fillMun();
 function inScope(w){if(mun>=0)return w[4]===mun;if(mrc)return D.M[w[4]].mrc===mrc;return true;}
-function visible(w){
+var DSEL=[true,true,true,true,true,true];
+function visible(w,noDepth){
+  if(!noDepth&&!DSEL[clsOf('prof',w)])return false;
   if(!inScope(w))return false;
   if(zone===1&&w[5]>=0)return false;
   if(zone===2&&w[5]<0)return false;
@@ -541,8 +557,14 @@ function visible(w){
 function bar(lab,col,v,mx,box){return '<div class="brk"><span style="min-width:150px">'+lab+'</span><span class="bar"><i style="width:'+
   (100*v/mx)+'%;background:'+col+(box?';outline:1px solid #888':'')+'"></i></span><span class="n mono">'+fmt(v)+'</span></div>';}
 var msort={k:'n',d:-1};
-function render(){
-  shown=D.w.filter(visible);
+function setDepth(a){DSEL=DSEL.map(function(_,i){return a==='all'||a.indexOf(i)>=0;});render();}
+function renderDepth(){var cnt=MODES.prof.c.map(function(){return 0;});
+  D.w.forEach(function(w){if(visible(w,true))cnt[clsOf('prof',w)]++;});
+  document.getElementById('depth-sel').innerHTML=MODES.prof.c.map(function(c,i){
+    return '<label class="dsel"><input type="checkbox" data-i="'+i+'"'+(DSEL[i]?' checked':'')+'><span class="sw" style="background:'+c[1]+'"></span>'+c[2]+'<span class="n mono">'+fmt(cnt[i])+'</span></label>';}).join('');}
+document.getElementById('depth-sel').addEventListener('change',function(e){var i=e.target.getAttribute('data-i');if(i!=null){DSEL[+i]=e.target.checked;render();}});
+function render(){renderDepth();
+  shown=D.w.filter(function(w){return visible(w);});
   var M=MODES[mode],n=M.c.map(function(){return 0;});shown.forEach(function(w){n[clsOf(mode,w)]++;});
   document.getElementById('scope').textContent='Puits affichés · '+(mun>=0?D.M[mun].nom:mrc?'MRC '+mrc:'région des Laurentides');
   document.getElementById('stat-total').textContent=fmt(shown.length);
